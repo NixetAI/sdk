@@ -96,7 +96,7 @@ placeholders — and that combination fails with a `400`.
 | Older turns missing from the answer | Compaction replaced them with a summary; read the transcript for what was said |
 | `400` on create | Memory was requested against a redacting version |
 | `400` on send | The conversation is closed |
-| `502` on send | The run did not complete; retrieve it for the reason |
+| `503` on send | The run did not complete; the error's message says why, and the run keeps it |
 
 A failed turn still records what the person said. The assistant turn is simply
 absent, so a retry does not lose their message.

@@ -4,6 +4,13 @@ All notable changes to `@nixet/contracts` are recorded here, following
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 [Semantic Versioning](https://semver.org/).
 
+## [0.1.4] — 2026-11-30
+
+### Changed
+
+- No changes to the schemas. Released alongside `@nixet/sdk` 0.1.4, which
+  shares its version.
+
 ## [0.1.3] — 2026-11-30
 
 ### Added

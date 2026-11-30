@@ -28,10 +28,51 @@ export interface RequestOptions {
 }
 
 /**
+ * Methods that leave the same state however many times they arrive. Only
+ * these are retried after the server may already have acted on them.
+ */
+const IDEMPOTENT = new Set<RequestOptions["method"]>(["GET", "DELETE"]);
+
+/**
+ * Connection failures that happen before a request is written, so the server
+ * cannot have seen it and any request is safe to send again. A reset or a
+ * timeout is not here: by then the request may have arrived and been acted on.
+ */
+const NEVER_SENT = new Set([
+  "ECONNREFUSED",
+  "ENOTFOUND",
+  "EAI_AGAIN",
+  "ENETUNREACH",
+  "EHOSTUNREACH",
+  "UND_ERR_CONNECT_TIMEOUT",
+]);
+
+/** The system error code behind a fetch failure, which wraps it in `cause`. */
+function causeCode(error: unknown): string | undefined {
+  let current: unknown = error;
+  for (let depth = 0; current && depth < 5; depth += 1) {
+    const code = (current as { code?: unknown }).code;
+    if (typeof code === "string") return code;
+    current = (current as { cause?: unknown }).cause;
+  }
+  return undefined;
+}
+
+/**
  * HTTP transport.
  *
- * Retries only what is safe to retry: a connection failure, a 429, or a 5xx.
- * A 4xx means the request itself was wrong, so repeating it cannot help.
+ * Retries only what cannot do harm twice:
+ *
+ * - a 429, which the API returns before doing any work;
+ * - a 5xx or a lost connection on GET and DELETE, which are idempotent;
+ * - a connection that never opened, on any method.
+ *
+ * A POST or PATCH that met a 5xx or a dropped connection is not retried. The
+ * server may already have created the run, the message or the task, and
+ * sending it again created a second one: a conversation turn that failed with
+ * a 5xx used to be posted three times, leaving three failed runs and three
+ * copies of the user's message. A 4xx means the request itself was wrong, so
+ * repeating it cannot help either.
  */
 export class Transport {
   constructor(private readonly options: TransportOptions) {}
@@ -55,34 +96,37 @@ export class Transport {
   }
 
   private async send(request: RequestOptions): Promise<Response> {
+    const idempotent = IDEMPOTENT.has(request.method);
     let lastError: unknown;
 
     for (let attempt = 0; attempt <= this.options.maxRetries; attempt += 1) {
-      try {
-        const response = await this.attempt(request);
-        if (response.ok) return response;
+      const last = attempt === this.options.maxRetries;
+      let response: Response;
 
-        const error = await this.toError(response);
-        // A client mistake is not worth repeating; only pressure and outages are.
-        const retryable = error instanceof RateLimitError || error instanceof ServerError;
-        if (!retryable || attempt === this.options.maxRetries) throw error;
-        lastError = error;
+      try {
+        response = await this.attempt(request);
       } catch (error) {
-        if (error instanceof APIError) {
-          const retryable = error instanceof RateLimitError || error instanceof ServerError;
-          if (!retryable || attempt === this.options.maxRetries) throw error;
-        } else if ((error as { name?: string })?.name === "AbortError") {
-          throw error;
-        } else if (attempt === this.options.maxRetries) {
+        const name = (error as { name?: string })?.name;
+        // The caller cancelled; never second-guess that.
+        if (name === "AbortError") throw error;
+
+        const unsent = NEVER_SENT.has(causeCode(error) ?? "");
+        if (last || !(idempotent || unsent)) {
           throw new ConnectionError("Could not reach the Nixet API.", error);
         }
         lastError = error;
+        await backoff(attempt);
+        continue;
       }
 
-      // Exponential backoff with jitter, so retries from many clients do not
-      // arrive together and repeat the overload that caused them.
-      const backoff = Math.min(500 * 2 ** attempt, 8000);
-      await sleep(backoff * (0.5 + Math.random() * 0.5));
+      if (response.ok) return response;
+
+      const error = await this.toError(response);
+      const retryable =
+        error instanceof RateLimitError || (idempotent && error instanceof ServerError);
+      if (last || !retryable) throw error;
+      lastError = error;
+      await backoff(attempt);
     }
 
     throw lastError instanceof Error
@@ -129,3 +173,12 @@ export class Transport {
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Exponential backoff with jitter, so retries from many clients do not arrive
+ * together and repeat the overload that caused them.
+ */
+function backoff(attempt: number): Promise<unknown> {
+  const delay = Math.min(500 * 2 ** attempt, 8000);
+  return sleep(delay * (0.5 + Math.random() * 0.5));
+}

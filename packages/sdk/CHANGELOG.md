@@ -5,6 +5,23 @@ All notable changes to `@nixet/sdk` are recorded here. The format follows
 [Semantic Versioning](https://semver.org/). Until 1.0.0, a minor version may
 contain breaking changes; they are always listed under **Changed**.
 
+## [0.1.4] — 2026-11-30
+
+### Fixed
+
+- A request that creates something is no longer sent twice. A POST or PATCH
+  that met a 5xx or a dropped connection used to be retried, so a failed
+  conversation turn could leave three failed runs and three copies of the
+  user's message. Those are now retried only after a 429 or when the
+  connection never opened, when the server cannot have acted on them. GET and
+  DELETE still retry on a 5xx or a lost connection.
+
+### Changed
+
+- A conversation turn whose run did not complete now fails with a 503
+  `ServerError` carrying the reason, instead of a 502 whose message was lost on
+  the way.
+
 ## [0.1.3] — 2026-11-30
 
 ### Changed
