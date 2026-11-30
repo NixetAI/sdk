@@ -476,6 +476,10 @@ compliance control.
 Both accept `temperature` and `max_tokens`. `tier` exists only on `nix`;
 `model` is required on the others, and the union enforces it at compile time.
 
+`openai` and `anthropic` run on the user's own key, stored per environment as
+the secret `openai-api-key` or `anthropic-api-key`. A run without it is refused
+with `400` naming the secret. `nix` needs no key.
+
 ## documents
 
 ```ts

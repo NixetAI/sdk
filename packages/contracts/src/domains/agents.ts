@@ -61,11 +61,32 @@ export type Provider = z.infer<typeof providerSchema>;
 export const tierSchema = z.enum(["fast", "balanced", "powerful"]);
 export type Tier = z.infer<typeof tierSchema>;
 
+/**
+ * Where a workspace keeps its own key for each provider that needs one.
+ *
+ * `openai` and `anthropic` run on the customer's key, never on Nixet's: the
+ * key is stored as a secret with this name in the environment the run belongs
+ * to, written once and never readable back. A run on one of these providers
+ * is refused before it starts when the secret is missing. `nix` is managed and
+ * needs none.
+ *
+ * Fixed names rather than a field on the version, so rotating a key is one
+ * secret update that every agent picks up on its next run, and a published
+ * version never records which credential paid for it.
+ */
+export const PROVIDER_KEY_SECRETS = {
+  openai: "openai-api-key",
+  anthropic: "anthropic-api-key",
+} as const;
+export type KeyedProvider = keyof typeof PROVIDER_KEY_SECRETS;
+
 export const modelSchema = z
   .object({
     provider: providerSchema
       .default("nix")
-      .describe("`nix` is managed and needs no key of your own."),
+      .describe(
+        "`nix` is managed and needs no key of your own. `openai` and `anthropic` run on your own key, stored as the secret `openai-api-key` or `anthropic-api-key`.",
+      ),
     model: z
       .string()
       .min(1)

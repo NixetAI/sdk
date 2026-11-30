@@ -187,6 +187,14 @@ model: { provider: "openai", model: "gpt-4o-mini" }
 model: { provider: "anthropic", model: "claude-sonnet-4-20250514" }
 ```
 
+These run on your own key, never Nixet's. Store it once per environment as the
+secret `openai-api-key` or `anthropic-api-key`; a run on that provider without
+it is refused with a `BadRequestError` that names the secret.
+
+```ts
+await nixet.secrets.create({ name: "openai-api-key", value: process.env.OPENAI_API_KEY! });
+```
+
 The types enforce the difference: `tier` exists only on `nix`, and `model` is
 required on the others. Omitting `model` uses `nix` at the `balanced` tier.
 

@@ -4,6 +4,18 @@ All notable changes to `@nixet/contracts` are recorded here, following
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 [Semantic Versioning](https://semver.org/).
 
+## [0.1.3] — 2026-11-30
+
+### Added
+
+- `PROVIDER_KEY_SECRETS` and `KeyedProvider`: the secret names a workspace
+  stores its own provider key under, `openai-api-key` and `anthropic-api-key`.
+
+### Changed
+
+- The `provider` field of a model configuration now says that `openai` and
+  `anthropic` run on your own key, stored as that secret.
+
 ## [0.1.2] — 2026-11-10
 
 ### Changed

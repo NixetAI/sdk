@@ -55,6 +55,18 @@ model: { provider: "openai", model: "gpt-4o-mini" }
 model: { provider: "anthropic", model: "claude-sonnet-4-20250514" }
 ```
 
+Nixet never supplies a key for these. Before the first run, the user stores
+theirs once per environment as the secret `openai-api-key` or
+`anthropic-api-key` (console → Secrets, or the call below). Read it from the
+user's environment; never write a key into code or print it.
+
+```ts
+await nixet.secrets.create({ name: "openai-api-key", value: process.env.OPENAI_API_KEY! });
+```
+
+Without it, every run on that provider is refused with a `400` naming the
+secret. Creating the agent and publishing still succeed.
+
 `tier` exists only on `nix`, and `model` is required on the others. The types
 enforce this, so a wrong combination fails to compile.
 

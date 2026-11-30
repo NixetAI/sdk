@@ -5,6 +5,18 @@ All notable changes to `@nixet/sdk` are recorded here. The format follows
 [Semantic Versioning](https://semver.org/). Until 1.0.0, a minor version may
 contain breaking changes; they are always listed under **Changed**.
 
+## [0.1.3] — 2026-11-30
+
+### Changed
+
+- Agents on the `openai` and `anthropic` providers run on your own key, never
+  Nixet's. Store it once per environment as the secret `openai-api-key` or
+  `anthropic-api-key` (`nixet.secrets.create`, or the console). A run,
+  conversation message or task on those providers without it is refused with a
+  `BadRequestError` that names the secret. Your provider bills you for those
+  tokens, and Nixet adds none of it to its own bill. The README explains it.
+- Depends on `@nixet/contracts` 0.1.3.
+
 ## [0.1.2] — 2026-11-10
 
 ### Changed

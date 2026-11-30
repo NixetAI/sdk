@@ -52,6 +52,7 @@ hoping it infers the intent.
 | Arithmetic wrong | Same: no tool call, so it guessed |
 | `PermissionError` | Key lacks `runs:write` |
 | `AuthenticationError` | Key revoked, expired, or from another environment |
+| `400` naming `openai-api-key` or `anthropic-api-key` | The agent uses `openai` or `anthropic`, and the user has not stored their own key as that secret in this environment |
 | Stream stops early | Client disconnected; the run continued |
 
 ## Confirming what a key can do
