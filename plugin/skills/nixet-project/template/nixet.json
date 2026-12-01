@@ -1,0 +1,6 @@
+{
+  "$comment": "secrets: Nixet secret name -> the environment variable npm run init reads it from. testUser: who chat and tests speak as. variables: values for {{placeholders}} in agent/instructions.md.",
+  "secrets": {},
+  "testUser": "test-user-001",
+  "variables": {}
+}

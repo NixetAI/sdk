@@ -23,7 +23,23 @@ Do not write code until you can answer these. Ask only what has not been said.
 A vague answer to the first question produces a vague agent. Push for a concrete
 job: "answers billing questions from our docs" beats "helps customers".
 
-## Then build it
+## Then build it as a project
+
+Load the `nixet-project` skill and scaffold from its template, so the result is
+a folder the user can edit and push again rather than a one-off script:
+
+```
+agent/agent.json  agent/instructions.md  knowledge/<collection>/  skills/<name>/
+memory/memory.json  tests/cases.json  nixet.json
+```
+
+Write the answers above into those files, then `npm run check`, `npm run plan`
+and `npm run push`. Keys go in `.env`, which the user fills in; never ask for a
+key in chat or write one into a file. When the agent already exists, follow that
+skill's section on moving an existing agent into folders, and do not push until
+the plan says `unchanged` for what already matches.
+
+What the files express is the same configuration the SDK takes:
 
 ```ts
 import { Nixet } from "@nixet/sdk";
@@ -64,7 +80,9 @@ does not do when you do.
 
 ## Verify before handing it over
 
-Run it. Read the event log. Confirm the tools were actually called:
+Put the questions that prove the job in `tests/cases.json` and run `npm test`.
+Then read the event log of a run that should have used a tool, and confirm the
+tools were actually called:
 
 ```ts
 const run = await nixet.runs.create(agent.id, { input: "…a real question…" });

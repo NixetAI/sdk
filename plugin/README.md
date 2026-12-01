@@ -33,6 +33,7 @@ export NIXET_API_KEY="nxt_…"
 
 | Skill | Use |
 | --- | --- |
+| `nixet-project` | Scaffold an agent as folders (agent, instructions, knowledge, skills, memory, tests) and push it with one command |
 | `nixet-sdk` | The SDK surface, so calls are looked up rather than guessed |
 | `nixet-build-agent` | Design an agent and publish its first version |
 | `nixet-run-agent` | Run one, with or without streaming |
@@ -64,6 +65,7 @@ claude plugin validate ./plugin
 claude --plugin-dir ./plugin
 ```
 
-The skills are prose, not code, so a change takes effect in the next session
-without a build step. See [CONTRIBUTING.md](CONTRIBUTING.md) for how the skills
+The skills are prose, so a change takes effect in the next session without a
+build step. The exception is the project template in `nixet-project`, which is
+code and is checked by running it. See [CONTRIBUTING.md](CONTRIBUTING.md) for how the skills
 are meant to grow as the SDK does.

@@ -8,6 +8,17 @@ description: Create a Nixet agent and publish its first version. Use when the us
 An agent is an identity; its behaviour lives in immutable versions. Creating one
 means writing a version, so decide the configuration before calling the API.
 
+## Where it lives
+
+An agent someone will keep working on belongs in a project of folders, not one
+long script: the agent, its instructions, its knowledge, its skills and its
+memory each in their own file, pushed with `npm run push`. Load `nixet-project`
+and scaffold from its template. The decisions below still apply; they become the
+contents of `agent/agent.json` and `agent/instructions.md`.
+
+Write the calls below directly only for a one-off, or inside an application that
+creates agents as part of what it does.
+
 ## Before writing code
 
 Establish four things. Ask only about what the user has not already said.

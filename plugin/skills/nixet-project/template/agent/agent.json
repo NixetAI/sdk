@@ -1,0 +1,10 @@
+{
+  "name": "my-agent",
+  "description": "One sentence on what this agent does.",
+  "model": { "provider": "nix", "tier": "balanced" },
+  "tools": [],
+  "skills": [],
+  "knowledge": ["docs"],
+  "mcpServers": [],
+  "toolPolicies": {}
+}

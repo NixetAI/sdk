@@ -33,6 +33,16 @@ would actually type.
 When a job spans many steps and benefits from its own context, as
 `nixet-agent-builder` does. A skill that only explains one call does not.
 
+## The project template
+
+`skills/nixet-project/template/` is the one place the plugin carries code: the
+folder layout a new agent project starts from, and the `scripts/` that push it.
+It is copied into each project by `scaffold.mjs`, so a fix reaches a project
+only when its owner runs `node scaffold.mjs <folder> --update-scripts`.
+
+After changing it, scaffold a scratch folder and run against a development key: `npm install`, `npx tsc --noEmit`, `npm run plan`, `npm run
+push` twice (the second must report everything `unchanged`), then `npm test`.
+
 ## Keeping it honest
 
 - Every example must be something you have run. A plausible call that does not

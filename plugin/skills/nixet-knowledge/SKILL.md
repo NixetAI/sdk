@@ -262,11 +262,13 @@ billable event.
 | Publish refused, "collections were not found" | A version named a collection that does not exist here |
 | Agent answers from the model, trace shows `count: 0` | Nothing matched, or every source is still ingesting |
 | Collection delete refused | It still holds sources. Remove those first |
+| Source delete `409`, "being ingested" | A worker is on it. Delete it once it is `ready` or `failed` |
+| Source delete `503` | Its passages could not be removed from search, so it was kept. Retry |
 
 Erasure is `nixet.knowledge.sources.del(id)` — deleting a source is what removes
-a document from an index. The original is deleted before the row, so a failure
-leaves something to retry rather than a file in storage with nothing pointing
-at it.
+a document from an index. Its passages are deleted from search first, then the
+original, then the row, so a failure leaves something to retry rather than text
+still searchable or a file in storage with nothing pointing at it.
 
 Creating needs `knowledge:write`; reading needs `knowledge:read`, which returns
 counts and the chunking rule and never a line of a document.

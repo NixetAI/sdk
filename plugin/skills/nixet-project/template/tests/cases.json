@@ -1,0 +1,11 @@
+[
+  {
+    "name": "answers from the knowledge",
+    "input": "What is the product?",
+    "expect": { "includes": [] }
+  },
+  {
+    "name": "says so when it does not know",
+    "input": "What will the price be in 2030?"
+  }
+]
