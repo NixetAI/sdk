@@ -5,4 +5,6 @@ dist/
 .DS_Store
 .env
 .env.*
+# The plugin's project template ships one, with no values in it.
+!.env.example
 package-lock.json
