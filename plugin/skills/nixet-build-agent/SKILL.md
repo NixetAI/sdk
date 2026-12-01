@@ -10,11 +10,11 @@ means writing a version, so decide the configuration before calling the API.
 
 ## Where it lives
 
-An agent someone will keep working on belongs in a project of folders, not one
-long script: the agent, its instructions, its knowledge, its skills and its
-memory each in their own file, pushed with `npm run push`. Load `nixet-project`
-and scaffold from its template. The decisions below still apply; they become the
-contents of `agent/agent.json` and `agent/instructions.md`.
+An agent someone will keep working on belongs in a small project, not a long
+script: `agent.json`, `instructions.md` and a `knowledge/` folder, run with
+`npm start`. Load `nixet-project` and scaffold from its template. The decisions
+below still apply; they become the contents of `agent.json` and
+`instructions.md`.
 
 Write the calls below directly only for a one-off, or inside an application that
 creates agents as part of what it does.

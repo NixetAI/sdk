@@ -36,12 +36,12 @@ When a job spans many steps and benefits from its own context, as
 ## The project template
 
 `skills/nixet-project/template/` is the one place the plugin carries code: the
-folder layout a new agent project starts from, and the `scripts/` that push it.
-It is copied into each project by `scaffold.mjs`, so a fix reaches a project
-only when its owner runs `node scaffold.mjs <folder> --update-scripts`.
+files a new agent project starts from, run by one `index.js`. Keep it small
+enough to read in a few minutes; a customer's agent should not need an engine.
 
-After changing it, scaffold a scratch folder and run against a development key: `npm install`, `npx tsc --noEmit`, `npm run plan`, `npm run
-push` twice (the second must report everything `unchanged`), then `npm test`.
+After changing it, scaffold a scratch folder and run it against a development
+key: `npm install`, `npm start -- "a question"`, then `npm run deploy` twice (the
+second must print nothing), then change a knowledge file and run it again.
 
 ## Keeping it honest
 

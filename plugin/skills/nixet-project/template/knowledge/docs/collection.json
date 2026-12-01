@@ -1,6 +1,0 @@
-{
-  "description": "What the agent answers from.",
-  "chunkStrategy": "markdown",
-  "chunkSize": 1000,
-  "chunkOverlap": 200
-}

@@ -1,0 +1,7 @@
+{
+  "name": "my-agent",
+  "description": "What this agent does, in one sentence.",
+  "model": { "provider": "nix", "tier": "balanced" },
+  "tools": [],
+  "memory": false
+}

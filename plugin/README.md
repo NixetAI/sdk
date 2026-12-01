@@ -33,7 +33,7 @@ export NIXET_API_KEY="nxt_…"
 
 | Skill | Use |
 | --- | --- |
-| `nixet-project` | Scaffold an agent as folders (agent, instructions, knowledge, skills, memory, tests) and push it with one command |
+| `nixet-project` | Start an agent as a small project (agent.json, instructions, knowledge, skills) that runs with `npm start` |
 | `nixet-sdk` | The SDK surface, so calls are looked up rather than guessed |
 | `nixet-build-agent` | Design an agent and publish its first version |
 | `nixet-run-agent` | Run one, with or without streaming |

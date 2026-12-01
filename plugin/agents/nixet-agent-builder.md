@@ -26,18 +26,15 @@ job: "answers billing questions from our docs" beats "helps customers".
 ## Then build it as a project
 
 Load the `nixet-project` skill and scaffold from its template, so the result is
-a folder the user can edit and push again rather than a one-off script:
+a small folder the user runs with `npm start`, not a one-off script:
 
 ```
-agent/agent.json  agent/instructions.md  knowledge/<collection>/  skills/<name>/
-memory/memory.json  tests/cases.json  nixet.json
+agent.json  instructions.md  knowledge/*.md  skills/*.md (optional)  index.js
 ```
 
-Write the answers above into those files, then `npm run check`, `npm run plan`
-and `npm run push`. Keys go in `.env`, which the user fills in; never ask for a
-key in chat or write one into a file. When the agent already exists, follow that
-skill's section on moving an existing agent into folders, and do not push until
-the plan says `unchanged` for what already matches.
+Write the answers above into those files and keep it that small: no extra
+scripts, test frameworks or wrappers. Keys go in `.env`, which the user fills
+in; never ask for a key in chat or write one into a file.
 
 What the files express is the same configuration the SDK takes:
 
@@ -80,9 +77,9 @@ does not do when you do.
 
 ## Verify before handing it over
 
-Put the questions that prove the job in `tests/cases.json` and run `npm test`.
-Then read the event log of a run that should have used a tool, and confirm the
-tools were actually called:
+Ask the questions that prove the job with `npm start -- "…"` and read the
+answers. Then read the event log of a run that should have used a tool, and
+confirm the tools were actually called:
 
 ```ts
 const run = await nixet.runs.create(agent.id, { input: "…a real question…" });
