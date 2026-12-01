@@ -3,13 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node index.js",
-    "deploy": "node index.js --deploy"
+    "start": "node index.js"
   },
   "dependencies": {
     "@nixet/sdk": "^0.1.4"
-  },
-  "engines": {
-    "node": ">=20.12"
   }
 }

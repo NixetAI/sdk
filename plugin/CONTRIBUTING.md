@@ -40,8 +40,8 @@ files a new agent project starts from, run by one `index.js`. Keep it small
 enough to read in a few minutes; a customer's agent should not need an engine.
 
 After changing it, scaffold a scratch folder and run it against a development
-key: `npm install`, `npm start -- "a question"`, then `npm run deploy` twice (the
-second must print nothing), then change a knowledge file and run it again.
+key: `npm install`, `npm start "a question"` twice (the second must upload and
+publish nothing), then change a knowledge file and run it again.
 
 ## Keeping it honest
 

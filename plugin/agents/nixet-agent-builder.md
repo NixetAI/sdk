@@ -29,7 +29,7 @@ Load the `nixet-project` skill and scaffold from its template, so the result is
 a small folder the user runs with `npm start`, not a one-off script:
 
 ```
-agent.json  instructions.md  knowledge/*.md  skills/*.md (optional)  index.js
+agent.json  instructions.md  knowledge/*.md  index.js
 ```
 
 Write the answers above into those files and keep it that small: no extra
