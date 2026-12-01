@@ -29,11 +29,13 @@ Load the `nixet-project` skill and scaffold from its template, so the result is
 a small folder the user runs with `npm start`, not a one-off script:
 
 ```
-agent.json  instructions.md  knowledge/*.md  index.js
+agent.json  instructions.md  knowledge/*.md  skills/*.md  agent.js (class Agent)  index.js
 ```
 
 Write the answers above into those files and keep it that small: no extra
-scripts, test frameworks or wrappers. Keys go in `.env`, which the user fills
+scripts, test frameworks or wrappers. The agent is always the `Agent` class in
+`agent.js`; anything it needs beyond the template is a new method on that class
+and one call in `index.js`. Keys go in `.env`, which the user fills
 in; never ask for a key in chat or write one into a file.
 
 What the files express is the same configuration the SDK takes:

@@ -36,8 +36,9 @@ When a job spans many steps and benefits from its own context, as
 ## The project template
 
 `skills/nixet-project/template/` is the one place the plugin carries code: the
-files a new agent project starts from, run by one `index.js`. Keep it small
-enough to read in a few minutes; a customer's agent should not need an engine.
+files a new agent project starts from: `class Agent` in `agent.js` and an
+`index.js` that calls it. Keep it small enough to read in a few minutes; a
+customer's agent should not need an engine.
 
 After changing it, scaffold a scratch folder and run it against a development
 key: `npm install`, `npm start "a question"` twice (the second must upload and

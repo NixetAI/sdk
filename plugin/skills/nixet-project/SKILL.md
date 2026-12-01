@@ -1,21 +1,37 @@
 ---
 name: nixet-project
-description: Start a Nixet agent as a tiny project that runs with `npm start`, with its instructions and knowledge in plain files. Use whenever the user asks to build, create, start, scaffold or set up an agent or a Nixet project, or wants an agent kept in files they can edit.
+description: Start a Nixet agent as a tiny project that runs with `npm start`, built around an Agent class, with its instructions, knowledge and skills in plain files. Use whenever the user asks to build, create, start, scaffold or set up an agent or a Nixet project, or wants an agent kept in files they can edit.
 ---
 
 # A Nixet agent as a project
 
-Four files and a folder. Keep it that way.
+A few files, and always the same shape: an `Agent` class that owns everything
+the agent touches, and an `index.js` that calls it step by step.
 
 ```
 my-agent/
 ├── agent.json         name, description, model
 ├── instructions.md    how the agent behaves
 ├── knowledge/         what it answers from, one topic per .md file
-├── index.js           1. uploads knowledge  2. creates or updates the agent  3. asks it
+├── skills/            optional: one .md file per skill, named after the file
+├── agent.js           class Agent
+├── index.js           1. knowledge  2. skills  3. deploy  then ask
 ├── .env               NIXET_API_KEY
 └── package.json       npm start
 ```
+
+`class Agent` (in `agent.js`) groups its work by what it acts on:
+
+| Area | Methods |
+| --- | --- |
+| Knowledge | `listKnowledge()` `createKnowledge(title, text)` `uploadKnowledge(dir)` |
+| Skills | `listSkills()` `createSkill(name, instructions)` `uploadSkills(dir)` |
+| Agent | `deploy()` `ask(question)` |
+
+Keep the class plain: no base classes, options objects, caching, retries or
+logging layers. When an agent needs something more (a tool, memory, a
+guardrail), add one short method in the same style and one call in `index.js`,
+and only when the user asks for it.
 
 ## Creating one
 
@@ -38,9 +54,9 @@ Then write three things:
 - **`knowledge/`**: the facts, one short file per topic. Replace the starter
   `overview.md`.
 
-Do not change `index.js`, and do not add scripts, tests, config or other
-files. Anything more (tools, skills, memory, guardrails, MCP servers) is a few
-SDK calls covered by the other `nixet-*` skills, added only when the user asks.
+Add `skills/<name>.md` only for expertise several agents share; the file name is
+the skill name (lowercase, hyphens). Do not add scripts, tests, config files or
+wrappers: the class and `index.js` are the whole program.
 
 ## Models
 
@@ -72,4 +88,5 @@ Check the agent by asking the questions that prove its job and reading the
 answers. Report what you asked and what came back.
 
 Each run uploads only changed knowledge files (and removes their old copies),
-and publishes a new agent version only when the instructions or model changed.
+updates changed skills, and publishes a new agent version only when the
+instructions, model, knowledge or skills changed.
