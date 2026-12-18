@@ -5,6 +5,43 @@ All notable changes to `@nixet/sdk` are recorded here. The format follows
 [Semantic Versioning](https://semver.org/). Until 1.0.0, a minor version may
 contain breaking changes; they are always listed under **Changed**.
 
+## [0.2.0] — 2026-12-18
+
+### Added
+
+- **Your own tools.** `tool({ name, description, input, run })` defines a tool
+  whose code stays on your machine; Nixet stores only its name, description and
+  input schema. Put it in `tools` when publishing a version, and pass the same
+  tools to `runs.create` or `conversations.send`: when the agent calls one, the
+  run pauses, the SDK runs your code and resumes the run until it finishes.
+  `runs.serve({ agentIds, tools })` answers paused runs started anywhere, such
+  as by a task or another process.
+- **Approvals.** A tool with the `ask` policy pauses the run. Decide it with
+  `onApproval` on `runs.create` or `conversations.send`, or later with
+  `runs.resume(runId, { approvals })`.
+- `runs.resume` and `runs.cancel`.
+- **Teams.** `team: ["support", "billing"]` on a version makes the agent a team:
+  for each message its model picks one member, who answers with the whole
+  conversation. `member` on `runs.create` and `conversations.send` picks the
+  member yourself. A run's `member` says who answered.
+- **Run time limit.** `maxDurationSeconds` on a version, and on a run to
+  override it, up to the deployment's ceiling (one hour on Nixet's).
+- **Structured answers.** `outputSchema` (a JSON Schema) on a version; the run's
+  `output` is JSON text that matched it.
+- **Webhooks.** `nixet.webhooks` (`create`, `retrieve`, `list`, `deliveries`,
+  `del`) and `verifyWebhook(rawBody, header, secret)`, which uses Web Crypto so
+  it works in Node, browsers and Workers.
+- The `code` chunk strategy for knowledge sources.
+
+### Changed
+
+- `RunStatus` gains `requires_action`. A `switch` over every status needs the
+  new case.
+- `conversations.send` returns `status`, and `message` is `null` when the reply
+  is still waiting on a tool or approval nobody here answered; `pending` then
+  lists what it waits on.
+- Depends on `@nixet/contracts` 0.2.0.
+
 ## [0.1.4] — 2026-11-30
 
 ### Fixed

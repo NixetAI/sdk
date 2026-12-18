@@ -1,3 +1,5 @@
+import type { LocalTool } from "../tool.js";
+import { Runs, type CreateRunParams } from "./runs.js";
 import type { Transport } from "../transport.js";
 import type {
   Conversation,
@@ -22,6 +24,12 @@ export interface CreateConversationParams {
 export interface SendMessageParams {
   input: string;
   provider?: string;
+  /** For a team, the member to answer this message, skipping the team's choice. */
+  member?: string;
+  /** Your own tools, made with `tool()`: run here when the agent calls them. */
+  tools?: LocalTool[];
+  /** Decide an `ask` tool's call; without it, such a reply comes back pending. */
+  onApproval?: CreateRunParams["onApproval"];
 }
 
 /**
@@ -91,20 +99,33 @@ export class Conversations {
   }
 
   /** Send a message and wait for the reply. */
-  send(
+  async send(
     conversationId: string,
     params: SendMessageParams,
     options: { signal?: AbortSignal } = {},
   ): Promise<SendMessageResponse> {
-    return this.transport.request<SendMessageResponse>({
+    const sent = await this.transport.request<SendMessageResponse>({
       method: "POST",
       path: `/conversations/${encodeURIComponent(conversationId)}/messages`,
       body: {
         input: params.input,
         ...(params.provider ? { provider: params.provider } : {}),
+        ...(params.member ? { member: params.member } : {}),
       },
       signal: options.signal,
     });
+    if (sent.status !== "requires_action") return sent;
+
+    // The reply waits on a tool or an approval. Answer it here, then return the
+    // reply the conversation recorded once the run finished.
+    const runs = new Runs(this.transport);
+    const run = await runs.settle(await runs.retrieve(sent.run_id, options), params, options);
+    if (run.status !== "completed") {
+      return { ...sent, pending: run.pending ?? [], cost_usd: run.cost_usd };
+    }
+    const page = await this.messages(conversationId, options);
+    const reply = [...page.data].reverse().find((m) => m.run_id === run.id && m.role === "assistant");
+    return { message: reply ?? null, run_id: run.id, usage: run.usage, cost_usd: run.cost_usd, status: "completed" };
   }
 
   /**

@@ -129,45 +129,65 @@ is what lets a past run be explained by the policy it recorded.
 | tag | default | |
 | --- | --- | --- |
 | `read` | `allow` | |
-| `write` | `allow` | becomes `ask` once approvals exist |
-| `destructive` | `ask` | so it is refused at publish today |
+| `write` | `allow` | |
+| `destructive` | `ask` | the run pauses for a yes or no |
 | `external` | `allow` | |
 
 Strictest tag wins: a tool tagged `read` and `destructive` is destructive. A
 thing that reads and deletes is a thing that deletes.
 
-## `ask` does not work yet — say so
+## `ask` pauses the run
 
-Nothing can pause a run for a human. `ask` is **refused at publish**, not
-stored and ignored:
+When the model calls an `ask` tool, the run stops with `status:
+"requires_action"` and `pending: [{ id, kind: "approval", tool, arguments }]`.
+Nothing runs until someone answers:
 
+```ts
+await nixet.runs.resume(run.id, { approvals: [{ id: call.id, approve: true }] });
 ```
-These tools would need a human's approval, which Nixet cannot yet ask for:
-github.delete_repo (tagged destructive). Set each to `allow` or `deny` in
-`tool_policies` until approvals exist.
+
+A yes runs the tool and the run continues; a no tells the model the action was
+not done. Or decide in code: `runs.create(agentId, { input, onApproval: (call)
+=> ... })`. A tool tagged `destructive` is `ask` by default, so a version naming
+such a server pauses on it unless its policy says `allow` or `deny`. Approving
+from the console is not built; it is an API call.
+
+## Which run is calling
+
+Every request Nixet sends a tool server carries the run it belongs to:
+`Nixet-Run-Id`, `Nixet-Agent-Id`, `Nixet-Agent-Version`, and when present
+`Nixet-Conversation-Id` and `Nixet-User-Id`, with `Nixet-Timestamp`. A server
+that keeps state per run (a workbench with a checkout per job) should key it on
+these, never on a path or id the model typed.
+
+They are signed with the credential the server already checks (its bearer
+token or API key): `Nixet-Signature: v1=<hex>`, an HMAC-SHA256 over
+`timestamp.run.agent.version.conversation.user` (empty string for an absent
+field). Verify before trusting them:
+
+```ts
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+function fromNixet(h: Record<string, string>, token: string, maxAgeSeconds = 3600) {
+  const ts = h["nixet-timestamp"];
+  if (!ts || Math.abs(Date.now() / 1000 - Number(ts)) > maxAgeSeconds) return false;
+  const signed = [ts, h["nixet-run-id"], h["nixet-agent-id"], h["nixet-agent-version"],
+                  h["nixet-conversation-id"] ?? "", h["nixet-user-id"] ?? ""].join(".");
+  const want = createHmac("sha256", token).update(signed).digest("hex");
+  const got = (h["nixet-signature"] ?? "").replace(/^v1=/, "");
+  return got.length === want.length && timingSafeEqual(Buffer.from(got), Buffer.from(want));
+}
 ```
 
-The `(tagged destructive)` suffix appears when nobody typed `ask` — it names
-where the policy came from. An explicit override is printed without it.
-
-Refusing is deliberate. Treating `ask` as `allow` would run the tool the
-customer wanted stopped; as `deny`, it would produce an agent that
-mysteriously cannot do its job. A version that cannot mean what it says should
-not become runnable.
-
-**This catches two routes, and the second surprises people.** An explicit
-`"ask"` is obvious. But a tool tagged `destructive` reaches `ask` through its
-tag default without anyone typing it — so a version naming a server that has
-any destructive tool will refuse to publish until that tool is given an
-explicit `allow` or `deny`. The error names the tool and says where the policy
-came from.
+The timestamp is when the run was dispatched or resumed, so allow for the run's
+time limit. A server registered with no credential gets the headers unsigned.
 
 ## Failure modes
 
 | What you see | What it means |
 | --- | --- |
 | `tool_count: 0` and `last_error` set | Registered, never reached. Wrong URL, rejected token, or server down |
-| Publish refused, "would need a human's approval" | A tool is `ask`, explicitly or through the `destructive` default |
+| Run `requires_action` with an `approval` call | A tool is `ask`, explicitly or through the `destructive` default; answer with `runs.resume` |
 | Publish refused, "not found on the servers" | A policy names a tool that does not exist — often a typo, which would otherwise silently forbid nothing |
 | Publish refused, "servers this version does not use" | The policy's server prefix is not in `mcpServers` |
 | Publish refused, MCP and redaction | Cannot combine: a masked run hands tools `[GIVEN_NAME_1]` where a value was |

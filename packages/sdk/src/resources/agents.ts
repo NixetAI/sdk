@@ -1,3 +1,4 @@
+import type { LocalTool } from "../tool.js";
 import type { Transport } from "../transport.js";
 import type {
   Agent,
@@ -21,7 +22,8 @@ export interface CreateAgentParams {
    */
   instructions?: string;
   model?: ModelConfig;
-  tools?: (ToolRef | string)[];
+  /** Built-in tools by name, and your own tools made with `tool()`. */
+  tools?: (ToolRef | string | LocalTool)[];
   /** Skills the agent uses, as `name` or `name@v2`. */
   skills?: string[];
   /** Names of registered MCP servers the agent may use. */
@@ -34,6 +36,12 @@ export interface CreateAgentParams {
   variables?: string[];
   /** Guardrails to run, by name, per stage. */
   guardrails?: CreateVersionParams["guardrails"];
+  /** Make this agent a team of these agents, as `name` or `name@v2`. */
+  team?: string[];
+  /** How long a run may take, in seconds. Defaults to five minutes. */
+  maxDurationSeconds?: number;
+  /** JSON Schema the final answer must match. */
+  outputSchema?: Record<string, unknown>;
 }
 
 export interface CreatedAgent extends Agent {
@@ -94,6 +102,9 @@ export class Agents {
         knowledgeCollections: params.knowledgeCollections,
         variables: params.variables,
         guardrails: params.guardrails,
+        team: params.team,
+        maxDurationSeconds: params.maxDurationSeconds,
+        outputSchema: params.outputSchema,
       },
       options,
     );

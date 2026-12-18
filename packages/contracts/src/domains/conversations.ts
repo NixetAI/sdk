@@ -81,14 +81,19 @@ export const sendMessageSchema = z
     input: z.string().trim().min(1).max(MAX_MESSAGE_LENGTH),
     /** Overrides the model provider for this message only. */
     provider: z.string().min(1).optional(),
+    /** For a team, the member to answer this message, skipping the team's choice. */
+    member: z.string().min(1).max(100).optional(),
   })
   .strict();
 export type SendMessageRequest = z.infer<typeof sendMessageSchema>;
 
 /** What a send returns: the reply, plus the run that produced it. */
 export const sendMessageResponseSchema = z.object({
-  message: conversationMessageSchema,
+  /** Null while the run waits (`status: "requires_action"`); written when it finishes. */
+  message: conversationMessageSchema.nullable(),
   run_id: z.string(),
+  status: z.enum(["completed", "requires_action"]).optional(),
+  pending: z.array(z.record(z.string(), z.unknown())).optional(),
   usage: z
     .object({
       input_tokens: z.number().int().nonnegative(),

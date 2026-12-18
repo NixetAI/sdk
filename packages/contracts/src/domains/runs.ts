@@ -12,10 +12,40 @@ import { MAX_VARIABLE_VALUE, providerSchema } from "./agents.js";
 export const runStatusSchema = z.enum([
   "queued",
   "running",
+  /** Paused: waiting for an approval, or for a tool the caller runs. */
+  "requires_action",
   "completed",
   "failed",
   "cancelled",
 ]);
+
+/** One call a paused run is waiting on. */
+export const pendingCallSchema = z.object({
+  id: z.string().describe("The call's id; answer it by this id."),
+  kind: z
+    .enum(["approval", "tool"])
+    .describe("`approval`: a tool set to `ask` waits for a yes or no. `tool`: your own tool, which your code runs."),
+  tool: z.string().describe("The tool the model called."),
+  arguments: z.record(z.string(), z.unknown()).describe("What the model called it with."),
+});
+export type PendingCall = z.infer<typeof pendingCallSchema>;
+
+/** Answers that let a paused run continue: one for every pending call. */
+export const resumeRunSchema = z
+  .object({
+    approvals: z
+      .array(z.object({ id: z.string(), approve: z.boolean() }))
+      .max(32)
+      .default([])
+      .describe("A yes or no for each `approval` call. A no tells the model the action was not done."),
+    tool_outputs: z
+      .array(z.object({ id: z.string(), output: z.string().max(100_000) }))
+      .max(32)
+      .default([])
+      .describe("What your code returned for each `tool` call."),
+  })
+  .strict();
+export type ResumeRunRequest = z.infer<typeof resumeRunSchema>;
 export type RunStatus = z.infer<typeof runStatusSchema>;
 
 export const usageSchema = z.object({
@@ -72,6 +102,14 @@ export const runSchema = z.object({
     .nullable()
     .describe("Total cost in USD, summed from the run's model calls."),
   session_id: z.string().nullable().describe("Conversation this run belongs to."),
+  member: z
+    .string()
+    .nullable()
+    .describe("For a team, the member that answered, as `name@version`. Null otherwise."),
+  pending: z
+    .array(pendingCallSchema)
+    .nullable()
+    .describe("While `requires_action`: the calls the run waits on. Answer them with `POST /runs/{id}/resume`."),
   created_at: z.string().describe("RFC 3339 admission timestamp."),
   completed_at: z.string().nullable().describe("RFC 3339 completion timestamp."),
 });
@@ -155,6 +193,19 @@ export const createRunSchema = z
         }),
       )
       .optional(),
+    member: z
+      .string()
+      .min(1)
+      .max(100)
+      .optional()
+      .describe("For a team, the member to answer by name, skipping the team's choice."),
+    max_duration_seconds: z
+      .number()
+      .int()
+      .min(10)
+      .max(86_400)
+      .optional()
+      .describe("How long this run may take, in seconds, overriding the version's limit."),
     /** What this run may recall and retain. Supplied by a conversation. */
     memory: z
       .object({
@@ -234,6 +285,8 @@ export const runEventTypeSchema = z.enum([
   "run.context.compressed",
   /** Emitted by Nixet: the runtime cannot name a skill once it is merged. */
   "run.skill.loaded",
+  /** Emitted by Nixet: a team handed the message to one of its members. */
+  "run.routed",
 ]);
 export type RunEventType = z.infer<typeof runEventTypeSchema>;
 

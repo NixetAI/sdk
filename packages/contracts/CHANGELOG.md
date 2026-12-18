@@ -4,6 +4,19 @@ All notable changes to `@nixet/contracts` are recorded here, following
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] — 2026-12-18
+
+### Added
+
+- Agent versions: `team`, `max_duration_seconds`, `output_schema`, and tools
+  described by your own code (`client` tools).
+- Runs: the `requires_action` status, `pending`, `member`,
+  `max_duration_seconds`, the `run.routed` and `run.paused` events, and the
+  resume request.
+- Conversations: `member` on a sent message.
+- Webhooks: the webhook, delivery and event schemas.
+- Knowledge: the `code` chunk strategy.
+
 ## [0.1.4] — 2026-11-30
 
 ### Changed

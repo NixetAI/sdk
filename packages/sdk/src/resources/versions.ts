@@ -1,3 +1,4 @@
+import { describeTool, isLocalTool, type LocalTool } from "../tool.js";
 import type { Transport } from "../transport.js";
 import type {
   AgentVersion,
@@ -15,7 +16,8 @@ export interface CreateVersionParams {
   /** Defaults to the managed provider at its balanced tier. */
   model?: ModelConfig;
   /** Tools the agent may call. Unknown names are rejected at publish. */
-  tools?: (ToolRef | string)[];
+  /** Built-in tools by name, and your own tools made with `tool()`. */
+  tools?: (ToolRef | string | LocalTool)[];
   /** Skills to use, as `name` or `name@v2`. Pinned at publish. */
   skills?: string[];
   /**
@@ -88,6 +90,27 @@ export interface CreateVersionParams {
     /** Defaults to `return_message`. */
     on_block?: "return_message" | "error";
   };
+  /**
+   * Make this version a team: member agents, as `name` or `name@v2`.
+   *
+   * For every message the version's model picks the member best placed to
+   * answer, from each member's description, and that member answers with the
+   * whole conversation. Members are pinned to their published version now. A
+   * team version has instructions (how to choose) and a model, and nothing
+   * else: tools, skills, servers, knowledge and guardrails go on members.
+   */
+  team?: string[];
+  /**
+   * How long a run of this version may take, in seconds (10 to 86400). A run
+   * can override it; the deployment caps both. Defaults to five minutes.
+   */
+  maxDurationSeconds?: number;
+  /**
+   * JSON Schema the final answer must match. A run's `output` is then that
+   * JSON as text (`JSON.parse(run.output)`); an answer that does not match
+   * fails the run with what was wrong.
+   */
+  outputSchema?: Record<string, unknown>;
   /** Make this the version new runs use. Defaults to true. */
   publish?: boolean;
 }
@@ -114,7 +137,12 @@ export class Versions {
         instructions: params.instructions,
         ...(params.model ? { model: params.model } : {}),
         // A bare string is the common case, so accept it as shorthand.
-        ...(params.tools ? { tools: params.tools.map(toToolRef) } : {}),
+        ...(params.tools
+          ? {
+              tools: params.tools.filter((t) => !isLocalTool(t)).map(toToolRef),
+              client_tools: params.tools.filter(isLocalTool).map(describeTool),
+            }
+          : {}),
         ...(params.skills ? { skills: params.skills } : {}),
         // Named in the SDK's own casing, so a caller is not asked to know
         // which fields happen to reach the wire untouched.
@@ -145,6 +173,11 @@ export class Versions {
         // and `on_block`, and a partial object here would be a second place
         // those defaults are decided.
         ...(params.guardrails ? { guardrails: params.guardrails } : {}),
+        ...(params.team ? { team: params.team } : {}),
+        ...(params.maxDurationSeconds
+          ? { max_duration_seconds: params.maxDurationSeconds }
+          : {}),
+        ...(params.outputSchema ? { output_schema: params.outputSchema } : {}),
         ...(params.publish === undefined ? {} : { publish: params.publish }),
       },
       signal: options.signal,
@@ -178,5 +211,5 @@ export class Versions {
   }
 }
 
-const toToolRef = (tool: ToolRef | string): ToolRef =>
-  typeof tool === "string" ? { name: tool } : tool;
+const toToolRef = (tool: ToolRef | string | LocalTool): ToolRef =>
+  typeof tool === "string" ? { name: tool } : { name: tool.name };

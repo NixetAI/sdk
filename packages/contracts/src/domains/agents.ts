@@ -150,6 +150,33 @@ export const agentSkillSchema = z.object({
 });
 
 /**
+ * A tool your own code runs. Nixet holds its name, description and input
+ * schema; when the model calls it the run pauses, your SDK runs the code on
+ * your machine, and the run continues with what it returned.
+ */
+export const clientToolSchema = z.object({
+  name: z
+    .string()
+    .regex(/^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/, "A tool name is letters, digits, - and _, starting with a letter.")
+    .describe("What the model calls it."),
+  description: z.string().max(1_000).default("").describe("When the model should use it."),
+  input_schema: z
+    .record(z.string(), z.unknown())
+    .default({ type: "object", properties: {} })
+    .describe("JSON Schema for its arguments."),
+});
+export type ClientTool = z.infer<typeof clientToolSchema>;
+
+/** A team's member: another agent, pinned to one of its versions at publish. */
+export const agentTeamMemberSchema = z.object({
+  name: z.string(),
+  agent_id: z.string(),
+  version: z.string(),
+  digest: z.string(),
+});
+export type AgentTeamMember = z.infer<typeof agentTeamMemberSchema>;
+
+/**
  * A placeholder an agent's instructions may contain.
  *
  * Lowercase, because `{{Data_Context}}` and `{{data_context}}` being different
@@ -227,6 +254,24 @@ export const agentVersionSchema = z.object({
   guardrails: guardrailBindingSchema.describe(
     "Guardrails this version runs, pinned by name at publish.",
   ),
+  output_schema: z
+    .record(z.string(), z.unknown())
+    .nullable()
+    .describe("JSON Schema the final answer matches. Null for free text."),
+  client_tools: z
+    .array(clientToolSchema.extend({ id: z.string() }))
+    .describe("Tools your own code runs, each with an id. The run pauses when the model calls one."),
+  max_duration_seconds: z
+    .number()
+    .int()
+    .nullable()
+    .describe("How long a run of this version may take, in seconds. Null means the deployment default."),
+  team: z
+    .array(agentTeamMemberSchema)
+    .describe(
+      "Member agents, pinned at publish. Empty for an ordinary agent. A team's model reads " +
+        "each message and hands it to one member, which answers.",
+    ),
   /** Content hash of the frozen configuration, recorded on every run. */
   digest: z.string(),
   created_at: z.string(),
@@ -276,7 +321,8 @@ export const createAgentVersionSchema = z
       .describe(
         "Per-tool overrides as `server.tool`, each `allow`, `ask` or `deny`. Only the " +
           "exceptions: anything unnamed takes its tag's default, so a server adding a " +
-          "tool does not require republishing. `ask` is refused until approvals exist.",
+          "tool does not require republishing. An `ask` tool pauses the run with " +
+          "`requires_action` until someone approves or declines it.",
       ),
     knowledge_collections: z
       .array(z.string().min(1).max(64))
@@ -302,6 +348,44 @@ export const createAgentVersionSchema = z
         "Named guardrails to run, per stage. Order is the order given: under `run_all` each " +
           "guard sees the text the previous one produced, so which runs first is part of the " +
           "configuration rather than incidental.",
+      ),
+    output_schema: z
+      .record(z.string(), z.unknown())
+      .optional()
+      .describe(
+        "JSON Schema the final answer must match. The run's `output` is then that JSON " +
+          "(as text), and a run whose answer does not match fails with what was wrong.",
+      ),
+    client_tools: z
+      .array(clientToolSchema)
+      .max(32)
+      .default([])
+      .describe(
+        "Tools your own code runs: name, description and input schema. When the model calls " +
+          "one the run pauses with `requires_action`; your SDK runs the code and resumes it.",
+      ),
+    max_duration_seconds: z
+      .number()
+      .int()
+      .min(10)
+      .max(86_400)
+      .optional()
+      .describe(
+        "How long a run of this version may take, in seconds. A run can override it. Both are " +
+          "capped by the deployment's ceiling; without either, a run has the deployment default " +
+          "(five minutes). For long work, prefer a task or a streamed run: an open request can be " +
+          "closed by a proxy before the run ends.",
+      ),
+    team: z
+      .array(z.string().min(1).max(100))
+      .max(10)
+      .default([])
+      .describe(
+        "Make this version a team: member agents, as `name` or `name@v2`, each pinned to its " +
+          "published version now. For every message the version's model picks the member best " +
+          "placed to answer, from each member's description, and that member answers with the " +
+          "whole conversation. A team version has instructions (how to choose) and a model, " +
+          "and nothing else: tools, skills, servers, knowledge and guardrails belong on members.",
       ),
     publish: z
       .boolean()

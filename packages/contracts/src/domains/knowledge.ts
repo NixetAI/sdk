@@ -41,9 +41,11 @@ export type SourceStatus = z.infer<typeof sourceStatusSchema>;
  *
  * `markdown` follows headings, which suits documents with a structure worth
  * preserving. `recursive` splits on paragraph and sentence boundaries and is
- * the safe default for prose that has none.
+ * the safe default for prose that has none. `code` splits source files at
+ * their top-level definitions and starts each chunk with `path:start-end`, so
+ * a retrieved passage says which file and lines it came from.
  */
-export const chunkStrategySchema = z.enum(["markdown", "recursive"]);
+export const chunkStrategySchema = z.enum(["markdown", "recursive", "code"]);
 export type ChunkStrategy = z.infer<typeof chunkStrategySchema>;
 
 export const knowledgeNameSchema = z

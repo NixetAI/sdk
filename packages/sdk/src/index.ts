@@ -10,6 +10,7 @@ import { McpServers } from "./resources/mcp-servers.js";
 import { Tools } from "./resources/tools.js";
 import { Documents } from "./resources/documents.js";
 import { Guardrails } from "./resources/guardrails.js";
+import { Webhooks } from "./resources/webhooks.js";
 import { Connections } from "./resources/connections.js";
 import {
   Knowledge,
@@ -66,6 +67,7 @@ export class Nixet {
   readonly documents: Documents;
   /** Rules applied to what an agent is given and what it says. */
   readonly guardrails: Guardrails;
+  readonly webhooks: Webhooks;
   /** End users' credentials for the servers you registered. */
   readonly connections: Connections;
   readonly tools: Tools;
@@ -103,6 +105,7 @@ export class Nixet {
     this.mcpServers = new McpServers(this.transport);
     this.documents = new Documents(this.transport);
     this.guardrails = new Guardrails(this.transport);
+    this.webhooks = new Webhooks(this.transport);
     this.connections = new Connections(this.transport);
     this.tools = new Tools(this.transport);
     this.knowledge = new Knowledge(
@@ -180,3 +183,7 @@ export type {
   ListConnectionParams,
 } from "./resources/connections.js";
 export type * from "./types.js";
+export { tool, type LocalTool } from "./tool.js";
+export { verifyWebhook } from "./resources/webhooks.js";
+export type { CreateWebhookParams, Webhook, WebhookDelivery, WebhookEvent } from "./resources/webhooks.js";
+export type { ResumeRunParams, ServeToolsParams } from "./resources/runs.js";

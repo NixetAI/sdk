@@ -33,13 +33,16 @@ await nixet.agents.create({
   // Supplying instructions also publishes v1.
   instructions?: string,
   model?: ModelConfig,
-  tools?: (string | { name: string })[],
+  tools?: (string | { name: string } | LocalTool)[], // LocalTool: made with tool()
   skills?: string[],
   mcpServers?: string[],
   toolPolicies?: Record<string, ToolPolicy>,
   knowledgeCollections?: string[],
   variables?: string[],
   guardrails?: CreateVersionParams["guardrails"], // see agents.versions
+  team?: string[],                 // see agents.versions
+  maxDurationSeconds?: number,
+  outputSchema?: Record<string, unknown>,
 }): Promise<CreatedAgent>          // Agent & { version?: AgentVersion }
 
 await nixet.agents.retrieve(agentId): Promise<Agent>
@@ -55,7 +58,7 @@ await nixet.agents.list({ limit?, offset? }): Promise<Page<Agent>>
 await nixet.agents.versions.create(agentId, {
   instructions: string,
   model?: ModelConfig,
-  tools?: (string | { name: string })[],
+  tools?: (string | { name: string } | LocalTool)[], // LocalTool: made with tool()
   skills?: string[],               // `name` or `name@v2`; pinned at publish
   mcpServers?: string[],
   toolPolicies?: Record<string, ToolPolicy>,
@@ -69,6 +72,9 @@ await nixet.agents.versions.create(agentId, {
     on_block?: "return_message" | "error",       // default return_message
   },
   redaction?: RedactionPolicyInput,
+  team?: string[],                 // members as `name` or `name@v2`; pinned at publish
+  maxDurationSeconds?: number,     // run time limit; default 300, capped by the deployment (3600)
+  outputSchema?: Record<string, unknown>, // JSON Schema the final answer must match
   publish?: boolean,               // default true
 }): Promise<AgentVersion>
 
@@ -78,7 +84,16 @@ await nixet.agents.versions.list(agentId, { limit?, offset? }): Promise<Page<Age
 
 `AgentVersion` — `id`, `agent_id`, `version`, `instructions`, `model`, `tools`,
 `skills`, `redaction`, `mcp_servers`, `tool_policies`, `knowledge_collections`,
-`variables`, `guardrails`, `digest`, `created_at`.
+`variables`, `guardrails`, `team`, `max_duration_seconds`, `output_schema`,
+`digest`, `created_at`.
+
+A **team** version holds only `instructions` (how to choose) and `model`; tools,
+skills, servers, knowledge and `outputSchema` are refused on it. A member cannot
+itself be a team.
+
+With **`outputSchema`**, the run's `output` is JSON text that matched the
+schema. An answer that cannot be made to match fails the run rather than
+returning something unchecked.
 
 ## runs
 
@@ -91,9 +106,23 @@ await nixet.runs.create(agentId, {
   userId?: string,                 // whose memory and per-user connections apply
   variables?: Record<string, string>, // every declared variable, nothing else
   mcpServers?: string[],           // a subset of the version's servers
-}): Promise<Run>
+  member?: string,                 // a team: answer with this member
+  maxDurationSeconds?: number,     // overrides the version's limit
+  tools?: LocalTool[],             // your own tools; run here when called
+  onApproval?: (call: PendingCall) => boolean | Promise<boolean>, // `ask` tools
+}): Promise<Run>                   // waits through pauses it can answer
 
 await nixet.runs.stream(agentId, params): Promise<RunStream>
+await nixet.runs.resume(runId, {
+  approvals?: { id: string, approve: boolean }[],
+  toolOutputs?: { id: string, output: string }[],
+}): Promise<Run>                   // finished, or paused again
+await nixet.runs.cancel(runId): Promise<Run>  // stops within seconds; cost so far kept
+nixet.runs.serve({
+  agentIds: string[],
+  tools: LocalTool[],
+  onApproval?, intervalMs?, onError?,
+}): () => void                     // answers paused runs started anywhere; call to stop
 await nixet.runs.retrieve(runId): Promise<Run>
 await nixet.runs.list(agentId, { limit?, offset? }): Promise<Page<Run>>
 
@@ -106,7 +135,17 @@ await nixet.runs.events(runId, {
 
 `Run` — `id`, `agent_id`, `agent_version`, `variables`, `version_digest`,
 `status`, `provider`, `input`, `output`, `error`, `usage`, `redaction`,
-`latency_ms`, `cost_usd`, `trace_id`, `session_id`, `created_at`, `completed_at`.
+`latency_ms`, `cost_usd`, `trace_id`, `session_id`, `member`, `pending`,
+`created_at`, `completed_at`.
+
+`status` is `queued`, `running`, `requires_action`, `completed`, `failed` or
+`cancelled`. A run in `requires_action` lists what it waits on in `pending`:
+`{ id, kind: "tool" | "approval", tool, arguments }`. It stays paused until
+`resume` or `cancel`; nothing times it out.
+
+`tool({ name, description, input, run })` makes a `LocalTool`: `input` is a JSON
+Schema and `run` executes on your machine. Nixet stores only the name,
+description and schema.
 
 ## RunStream
 
@@ -123,7 +162,8 @@ One reader per stream. A second read throws rather than returning nothing.
 Common event types: `run.started`, `run.output`, `run.model.started`,
 `run.model.completed`, `run.tool.started`, `run.tool.completed`,
 `run.tool.failed`, `run.knowledge.started`, `run.knowledge.completed`,
-`run.completed`, `run.failed`, `run.cancelled`. The full union is `RunEventType`
+`run.routed` (a team's choice), `run.paused`, `run.completed`, `run.failed`,
+`run.cancelled`. The full union is `RunEventType`
 in the SDK's types.
 
 ## skills
@@ -170,7 +210,11 @@ nixet.conversations.list({ limit?, offset? }): Promise<Page<Conversation>>
 nixet.conversations.send(conversationId, {
   input: string,
   provider?: Provider,
-}): Promise<{ message: ConversationMessage, run_id: string, usage, cost_usd }>
+  member?: string,                  // a team: answer with this member
+  tools?: LocalTool[],              // your own tools; run here when called
+  onApproval?: (call: PendingCall) => boolean | Promise<boolean>,
+}): Promise<{ message: ConversationMessage | null, run_id: string, usage, cost_usd,
+              status: "completed" | "requires_action", pending? }>
 
 nixet.conversations.messages(conversationId): Promise<Page<ConversationMessage>>
 ```
@@ -538,6 +582,31 @@ await nixet.connections.revoke(id): Promise<Connection>   // erases the credenti
 `Connection` — `id`, `user_id`, `server`, `scheme`, `status`
 (`pending` · `active` · `expired` · `revoked`), `expires_at`, `last_used_at`,
 `created_at`, `updated_at`. See `nixet-connections`.
+
+## webhooks
+
+```ts
+await nixet.webhooks.create({
+  url: string,                     // http(s); private addresses refused, as for MCP servers
+  events: WebhookEvent[],
+  secret: string,                  // name of a stored secret; its value signs deliveries
+}): Promise<Webhook>
+
+await nixet.webhooks.retrieve(webhookId): Promise<Webhook>
+await nixet.webhooks.list({ limit?, offset? }): Promise<Page<Webhook>>
+await nixet.webhooks.deliveries(webhookId, { limit?, offset? }): Promise<Page<WebhookDelivery>>
+await nixet.webhooks.del(webhookId): Promise<Webhook>
+
+import { verifyWebhook } from "@nixet/sdk";
+await verifyWebhook(rawBody, request.headers.get("nixet-signature"), secretValue): Promise<boolean>
+```
+
+`WebhookEvent` — `run.completed`, `run.failed`, `run.cancelled`,
+`run.requires_action`, `task.completed`, `task.failed`, `task.cancelled`,
+`task.waiting_for_approval`.
+
+Verify against the raw body, before parsing it. A failed delivery is retried
+after 30 s, 2 min, 10 min and 1 h; `deliveries` shows every attempt.
 
 ## Not in the SDK
 

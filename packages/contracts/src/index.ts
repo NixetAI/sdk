@@ -23,3 +23,4 @@ export * from "./domains/knowledge.js";
 export * from "./domains/billing.js";
 export * from "./domains/secrets.js";
 export * from "./domains/tasks.js";
+export * from "./domains/webhooks.js";

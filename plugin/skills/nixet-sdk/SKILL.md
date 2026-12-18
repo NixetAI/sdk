@@ -34,7 +34,7 @@ A key is bound to one workspace and environment, so nothing else is configured.
 | `nixet.whoami()` | — |
 | `nixet.agents` | `create` `retrieve` `list` |
 | `nixet.agents.versions` | `create` `retrieve` `list` |
-| `nixet.runs` | `create` `stream` `retrieve` `list` `events` |
+| `nixet.runs` | `create` `stream` `retrieve` `list` `events` `resume` `cancel` `serve` |
 | `nixet.skills` | `create` `retrieve` `list` |
 | `nixet.skills.versions` | `create` `list` |
 | `nixet.conversations` | `create` `retrieve` `list` `send` `messages` |
@@ -49,6 +49,7 @@ A key is bound to one workspace and environment, so nothing else is configured.
 | `nixet.documents` | `convert` — Markdown back; stores only when `collection` is named |
 | `nixet.guardrails` | `create` `retrieve` `list` — no `update`, no `delete` |
 | `nixet.connections` | `create` `retrieve` `list` `revoke` — `api_key` servers only, for now |
+| `nixet.webhooks` | `create` `retrieve` `list` `deliveries` `del` — plus `verifyWebhook()` |
 
 There is no `nixet.usage` or `nixet.billing`. `GET /v1/usage` exists in the API
 and has no client method, so reading usage is a `fetch`.
@@ -90,6 +91,32 @@ personal data or as a compliance control.
 **Tasks outlive their request.** A run finishes inside its HTTP request; a task
 is queued, executed by a worker and polled for. A task delegates execution to a
 run, so `task.run_id` is where its trace and cost live.
+
+**Teams are agents.** A version with `team: ["support", "billing"]` (or
+`"billing@v2"`) is a team: for each message its model picks one member from the
+members' descriptions, and that member answers with the whole conversation and
+the team's memory. Pass `member: "billing"` on `runs.create` or
+`conversations.send` to choose yourself. A team version holds only instructions
+(how to choose) and a model; tools, skills, servers and knowledge go on members.
+The run's `member` says who answered, and its trace has a `run.routed` event.
+
+**Your own tools run on your machine.** `tool({ name, description, input, run })`
+goes in `tools` beside built-in names when publishing; Nixet stores only the
+description. Pass the same tools to `runs.create` or `conversations.send` and
+the SDK runs them when the agent calls them, resuming the paused run
+(`requires_action`) until it finishes. `runs.serve({ agentIds, tools })` answers
+runs started anywhere, for as long as the process runs. `runs.resume(id, {
+approvals, toolOutputs })` answers by hand, including `ask` approvals.
+
+**Runs have a time limit.** Five minutes unless the version sets
+`maxDurationSeconds`, and a run may override it, up to the deployment's ceiling
+of an hour. `runs.cancel(id)` stops one early.
+
+**Structured answers.** A version with `outputSchema` (JSON Schema) returns its
+answer as JSON text that matched; parse `run.output`.
+
+**Webhooks** tell you when a run or task finishes or waits, instead of polling.
+Verify each delivery with `verifyWebhook(rawBody, header, secret)`.
 
 **Memory is refused alongside redaction.** The runtime would only ever see
 placeholders, so it would retain a fact about `[GIVEN_NAME_1]` that is useless

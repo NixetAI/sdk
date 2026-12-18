@@ -2,7 +2,7 @@
 
 export type Provider = "nix" | "openai" | "anthropic";
 export type Tier = "fast" | "balanced" | "powerful";
-export type RunStatus = "queued" | "running" | "completed" | "failed" | "cancelled";
+export type RunStatus = "queued" | "running" | "requires_action" | "completed" | "failed" | "cancelled";
 
 export type RunEventType =
   | "run.started"
@@ -38,7 +38,8 @@ export type RunEventType =
   | "run.session.summarised"
   | "run.context.compressed"
   /** A skill was loaded into the agent, before the first model call. */
-  | "run.skill.loaded";
+  | "run.skill.loaded"
+  | "run.routed";
 
 /**
  * What an event describes.
@@ -128,6 +129,12 @@ export interface AgentVersion {
   variables: string[];
   /** Guardrails this version runs, pinned by name at publish. */
   guardrails: GuardrailBinding;
+  /** Member agents, pinned at publish. Empty unless this version is a team. */
+  team: { name: string; agent_id: string; version: string; digest: string }[];
+  /** How long a run may take, in seconds. Null means the deployment default. */
+  max_duration_seconds: number | null;
+  /** JSON Schema the final answer matches; null for free text. */
+  output_schema: Record<string, unknown> | null;
   /** Content hash of the frozen configuration; recorded on every run. */
   digest: string;
   created_at: string;
@@ -232,6 +239,10 @@ export interface Run {
   cost_usd: number | null;
   trace_id: string | null;
   session_id: string | null;
+  /** For a team, the member that answered, as `name@version`. */
+  member: string | null;
+  /** While `requires_action`: the calls the run waits on. */
+  pending: PendingCall[] | null;
   created_at: string;
   completed_at: string | null;
 }
@@ -493,7 +504,7 @@ export type SourceStatus =
  * preserving. `recursive` splits on paragraph and sentence boundaries and is
  * the safe default for prose that has none.
  */
-export type ChunkStrategy = "markdown" | "recursive";
+export type ChunkStrategy = "markdown" | "recursive" | "code";
 
 /**
  * A named index an agent version pins so it can search your own documents.
@@ -602,8 +613,12 @@ export interface ConversationMessage {
 
 /** What a send returns: the reply, and the run that produced it. */
 export interface SendMessageResponse {
-  message: ConversationMessage;
+  /** Null while the reply waits on a tool or an approval. */
+  message: ConversationMessage | null;
   run_id: string;
+  /** `requires_action` when the reply waits; answer it with `runs.resume`. */
+  status?: "completed" | "requires_action";
+  pending?: PendingCall[];
   usage: { input_tokens: number; output_tokens: number } | null;
   cost_usd: number | null;
 }
@@ -629,4 +644,13 @@ export interface MemoryRow {
   expires_at: string | null;
   created_at: string | null;
   updated_at: string | null;
+}
+
+/** One call a paused run is waiting on. */
+export interface PendingCall {
+  id: string;
+  /** `approval`: an `ask` tool waits for a yes or no. `tool`: your own tool, run by your code. */
+  kind: "approval" | "tool";
+  tool: string;
+  arguments: Record<string, unknown>;
 }
