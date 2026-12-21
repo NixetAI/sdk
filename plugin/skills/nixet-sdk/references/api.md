@@ -75,6 +75,7 @@ await nixet.agents.versions.create(agentId, {
   team?: string[],                 // members as `name` or `name@v2`; pinned at publish
   maxDurationSeconds?: number,     // run time limit; default 300, capped by the deployment (3600)
   outputSchema?: Record<string, unknown>, // JSON Schema the final answer must match
+  ui?: boolean,                    // answer with components and charts too (A2UI v1.0)
   publish?: boolean,               // default true
 }): Promise<AgentVersion>
 
@@ -162,7 +163,8 @@ One reader per stream. A second read throws rather than returning nothing.
 Common event types: `run.started`, `run.output`, `run.model.started`,
 `run.model.completed`, `run.tool.started`, `run.tool.completed`,
 `run.tool.failed`, `run.knowledge.started`, `run.knowledge.completed`,
-`run.routed` (a team's choice), `run.paused`, `run.completed`, `run.failed`,
+`run.routed` (a team's choice), `run.paused`, `run.ui.message` (A2UI
+messages in `payload.messages`, with `ui`), `run.completed`, `run.failed`,
 `run.cancelled`. The full union is `RunEventType`
 in the SDK's types.
 
@@ -607,6 +609,38 @@ await verifyWebhook(rawBody, request.headers.get("nixet-signature"), secretValue
 
 Verify against the raw body, before parsing it. A failed delivery is retried
 after 30 s, 2 min, 10 min and 1 h; `deliveries` shows every attempt.
+
+## shareLinks
+
+```ts
+await nixet.shareLinks.create({
+  agentId: string,
+  version?: string,                // pinned; defaults to the published one
+  maxMessagesPerHour?: number,     // per visitor; default 20
+  dailyBudgetUsd?: number,         // across all visitors, per UTC day; default 5
+  expiresAt?: string,
+}): Promise<ShareLink>
+await nixet.shareLinks.update(id, {
+  maxMessagesPerHour?, dailyBudgetUsd?, expiresAt?: string | null,
+  appearance?: ShareAppearance,    // replaced whole
+}): Promise<ShareLink>
+await nixet.shareLinks.retrieve(id): Promise<ShareLink>
+await nixet.shareLinks.list({ agentId?, limit?, offset? }): Promise<Page<ShareLink>>
+await nixet.shareLinks.del(id): Promise<ShareLink>   // revokes; the page stops at once
+
+// or in one call: agents.create({ ..., share: true | ShareOptions }) → agent.share_link
+```
+
+`ShareAppearance` — `accent_color` (hex), `theme` (`dark` | `light` | `auto`),
+`title`, `greeting`, `placeholder`, `position` (`right` | `left`), `suggestions`
+(up to four starter prompts). On a website:
+`<script src="https://nixet.ai/a/widget.js" data-link="<token>" async></script>`.
+
+`ShareLink` — `id`, `agent_id`, `agent_version`, `url`, `status`
+(`active` | `revoked` | `expired`), `max_messages_per_hour`, `daily_budget_usd`,
+`expires_at`, `revoked_at`, `created_at`. Versions with `ask` tool policies or
+tools that run in your own code are refused. Each visitor becomes a user with
+its own conversation.
 
 ## Not in the SDK
 

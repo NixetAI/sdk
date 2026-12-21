@@ -9,6 +9,7 @@ import type {
   ToolPolicy,
   ToolRef,
 } from "../types.js";
+import { ShareLinks, type ShareLink, type ShareOptions } from "./share-links.js";
 import type { CreateVersionParams, Versions } from "./versions.js";
 
 export interface CreateAgentParams {
@@ -42,11 +43,21 @@ export interface CreateAgentParams {
   maxDurationSeconds?: number;
   /** JSON Schema the final answer must match. */
   outputSchema?: Record<string, unknown>;
+  /** Answer with components as well as text (A2UI): `true` for the basic catalog. */
+  ui?: CreateVersionParams["ui"];
+  /**
+   * Also make a public chat page for the new version, at `share_link.url`.
+   * Anyone with the URL can chat with the agent, billed to your workspace.
+   * Needs `instructions`, since only a published version can be shared.
+   */
+  share?: boolean | ShareOptions;
 }
 
 export interface CreatedAgent extends Agent {
   /** Present when `instructions` were supplied. */
   version?: AgentVersion;
+  /** Present when `share` was set. */
+  share_link?: ShareLink;
 }
 
 /**
@@ -88,7 +99,10 @@ export class Agents {
       signal: options.signal,
     });
 
-    if (!params.instructions) return agent;
+    if (!params.instructions) {
+      if (params.share) throw new Error("share needs instructions: only a published version can be shared.");
+      return agent;
+    }
 
     const version = await this.versions.create(
       agent.id,
@@ -105,13 +119,22 @@ export class Agents {
         team: params.team,
         maxDurationSeconds: params.maxDurationSeconds,
         outputSchema: params.outputSchema,
+        ui: params.ui,
       },
       options,
     );
 
     // The agent was fetched before the version published, so its pointer is
     // stale. Reflect the version that now exists rather than returning null.
-    return { ...agent, current_version: version.version, version };
+    const created: CreatedAgent = { ...agent, current_version: version.version, version };
+    if (!params.share) return created;
+
+    const share = params.share === true ? {} : params.share;
+    const shareLink = await new ShareLinks(this.transport).create(
+      { ...share, agentId: agent.id, version: share.version ?? version.version },
+      options,
+    );
+    return { ...created, share_link: shareLink };
   }
 
   async retrieve(agentId: string, options: { signal?: AbortSignal } = {}): Promise<Agent> {

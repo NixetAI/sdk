@@ -154,6 +154,20 @@ export const agentSkillSchema = z.object({
  * schema; when the model calls it the run pauses, your SDK runs the code on
  * your machine, and the run continues with what it returned.
  */
+/**
+ * Answering with components. `basic` is A2UI's own basic catalog (text, image,
+ * icon, row, column, list, card, tabs, modal, divider, button, text field,
+ * check box, choice picker, slider and date-time input) plus Nixet's Chart
+ * (bar, line, area and pie), under the catalog id
+ * `https://nixet.ai/a2ui/catalogs/nixet/v1/catalog.json`.
+ */
+export const agentUiSchema = z
+  .object({
+    catalog: z.literal("basic").describe("Which components the agent may use. Only `basic` for now."),
+  })
+  .strict();
+export type AgentUi = z.infer<typeof agentUiSchema>;
+
 export const clientToolSchema = z.object({
   name: z
     .string()
@@ -258,6 +272,9 @@ export const agentVersionSchema = z.object({
     .record(z.string(), z.unknown())
     .nullable()
     .describe("JSON Schema the final answer matches. Null for free text."),
+  ui: agentUiSchema
+    .nullable()
+    .describe("Components the agent may answer with, drawn by the chat page or your own A2UI renderer. Null for text only."),
   client_tools: z
     .array(clientToolSchema.extend({ id: z.string() }))
     .describe("Tools your own code runs, each with an id. The run pauses when the model calls one."),
@@ -355,6 +372,13 @@ export const createAgentVersionSchema = z
       .describe(
         "JSON Schema the final answer must match. The run's `output` is then that JSON " +
           "(as text), and a run whose answer does not match fails with what was wrong.",
+      ),
+    ui: agentUiSchema
+      .optional()
+      .describe(
+        "Let the agent answer with components (cards, lists, forms, buttons) as well as text, " +
+          "following A2UI v1.0. Each run then streams `run.ui.message` events beside its text. " +
+          "Adds about 5,800 prompt tokens to every run, so leave it off for text-only agents.",
       ),
     client_tools: z
       .array(clientToolSchema)

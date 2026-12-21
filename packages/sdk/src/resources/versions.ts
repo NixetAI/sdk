@@ -111,6 +111,13 @@ export interface CreateVersionParams {
    * fails the run with what was wrong.
    */
   outputSchema?: Record<string, unknown>;
+  /**
+   * Let the agent answer with components (cards, lists, forms, buttons) as well
+   * as text, following A2UI v1.0: `true` for the basic catalog. Runs then stream
+   * `run.ui.message` events, which the share-link page draws. Adds about 5,800
+   * prompt tokens to every run.
+   */
+  ui?: boolean | { catalog: "basic" };
   /** Make this the version new runs use. Defaults to true. */
   publish?: boolean;
 }
@@ -178,6 +185,7 @@ export class Versions {
           ? { max_duration_seconds: params.maxDurationSeconds }
           : {}),
         ...(params.outputSchema ? { output_schema: params.outputSchema } : {}),
+        ...(params.ui ? { ui: params.ui === true ? { catalog: "basic" } : params.ui } : {}),
         ...(params.publish === undefined ? {} : { publish: params.publish }),
       },
       signal: options.signal,

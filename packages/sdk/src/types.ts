@@ -25,6 +25,7 @@ export type RunEventType =
   | "run.memory.update.completed"
   | "run.reasoning.started"
   | "run.reasoning.completed"
+  | "run.ui.message"
   | "run.subagent.spawned"
   | "run.subagent.completed"
   | "run.subagent.failed"
@@ -135,6 +136,8 @@ export interface AgentVersion {
   max_duration_seconds: number | null;
   /** JSON Schema the final answer matches; null for free text. */
   output_schema: Record<string, unknown> | null;
+  /** Components the agent may answer with (A2UI); null for text only. */
+  ui: { catalog: "basic" } | null;
   /** Content hash of the frozen configuration; recorded on every run. */
   digest: string;
   created_at: string;

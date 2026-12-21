@@ -50,6 +50,7 @@ A key is bound to one workspace and environment, so nothing else is configured.
 | `nixet.guardrails` | `create` `retrieve` `list` — no `update`, no `delete` |
 | `nixet.connections` | `create` `retrieve` `list` `revoke` — `api_key` servers only, for now |
 | `nixet.webhooks` | `create` `retrieve` `list` `deliveries` `del` — plus `verifyWebhook()` |
+| `nixet.shareLinks` | `create` `retrieve` `list` `del` — a public chat page per agent |
 
 There is no `nixet.usage` or `nixet.billing`. `GET /v1/usage` exists in the API
 and has no client method, so reading usage is a `fetch`.
@@ -117,6 +118,18 @@ answer as JSON text that matched; parse `run.output`.
 
 **Webhooks** tell you when a run or task finishes or waits, instead of polling.
 Verify each delivery with `verifyWebhook(rawBody, header, secret)`.
+
+**Share links** put an agent on a public chat page, `https://nixet.ai/a/<token>`:
+`agents.create({ ..., share: true })` returns `share_link.url`, or
+`shareLinks.create({ agentId })`. Anyone with the URL can chat, billed to the
+workspace, so a link pins one version and has an hourly per-visitor limit and a
+daily spending cap. `shareLinks.update(id, { appearance })` sets its colour,
+theme, title, greeting and starter prompts; `widget.js` puts it on any website.
+`shareLinks.del(id)` turns it off.
+
+**Components.** `ui: true` on a version lets the agent answer with cards,
+choices, forms and charts (A2UI v1.0 basic catalog plus Nixet's `Chart`) as well as text; runs stream `run.ui.message`
+events and the share page draws them. About 5,800 extra prompt tokens a run.
 
 **Memory is refused alongside redaction.** The runtime would only ever see
 placeholders, so it would retain a fact about `[GIVEN_NAME_1]` that is useless

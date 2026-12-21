@@ -4,6 +4,16 @@ All notable changes to `@nixet/contracts` are recorded here, following
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] — 2026-12-22
+
+### Added
+
+- Share links: the share link, its appearance and update request, the shared
+  agent and the public chat request.
+- Agent versions: `ui`, for answering with components (A2UI v1.0, the basic
+  catalog plus Nixet's Chart).
+- Runs: the `run.ui.message` event.
+
 ## [0.2.0] — 2026-12-18
 
 ### Added

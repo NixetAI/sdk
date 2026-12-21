@@ -5,6 +5,28 @@ All notable changes to `@nixet/sdk` are recorded here. The format follows
 [Semantic Versioning](https://semver.org/). Until 1.0.0, a minor version may
 contain breaking changes; they are always listed under **Changed**.
 
+## [0.3.0] — 2026-12-22
+
+### Added
+
+- **Share links.** `nixet.shareLinks` (`create`, `retrieve`, `list`, `del`) and
+  `share: true` on `agents.create`, which returns `share_link.url`: a chat page
+  at `https://nixet.ai/a/<token>` that anyone with the link can use. A link pins
+  one version and has a per-visitor hourly limit and a daily spending cap.
+- `shareLinks.update` and `appearance` (accent colour, theme, title, greeting,
+  placeholder, widget position and starter suggestions). The page can also be
+  embedded on any website with `https://nixet.ai/a/widget.js`.
+- **Answering with components.** `ui: true` on a version (and on
+  `agents.create`) lets the agent answer with cards, choices, forms and
+  charts, following A2UI v1.0: the basic catalog plus Nixet's `Chart` (bar,
+  line, area, pie). Runs stream `run.ui.message` events, which the share page
+  draws.
+- `RunEventType` gains `run.ui.message`, and `AgentVersion` gains `ui`.
+
+### Changed
+
+- Depends on `@nixet/contracts` 0.3.0.
+
 ## [0.2.0] — 2026-12-18
 
 ### Added

@@ -11,6 +11,7 @@ import { Tools } from "./resources/tools.js";
 import { Documents } from "./resources/documents.js";
 import { Guardrails } from "./resources/guardrails.js";
 import { Webhooks } from "./resources/webhooks.js";
+import { ShareLinks } from "./resources/share-links.js";
 import { Connections } from "./resources/connections.js";
 import {
   Knowledge,
@@ -68,6 +69,8 @@ export class Nixet {
   /** Rules applied to what an agent is given and what it says. */
   readonly guardrails: Guardrails;
   readonly webhooks: Webhooks;
+  /** Public chat pages for agents, at `https://nixet.ai/a/<token>`. */
+  readonly shareLinks: ShareLinks;
   /** End users' credentials for the servers you registered. */
   readonly connections: Connections;
   readonly tools: Tools;
@@ -106,6 +109,7 @@ export class Nixet {
     this.documents = new Documents(this.transport);
     this.guardrails = new Guardrails(this.transport);
     this.webhooks = new Webhooks(this.transport);
+    this.shareLinks = new ShareLinks(this.transport);
     this.connections = new Connections(this.transport);
     this.tools = new Tools(this.transport);
     this.knowledge = new Knowledge(
@@ -186,4 +190,11 @@ export type * from "./types.js";
 export { tool, type LocalTool } from "./tool.js";
 export { verifyWebhook } from "./resources/webhooks.js";
 export type { CreateWebhookParams, Webhook, WebhookDelivery, WebhookEvent } from "./resources/webhooks.js";
+export type {
+  CreateShareLinkParams,
+  ShareAppearance,
+  ShareLink,
+  ShareOptions,
+  UpdateShareLinkParams,
+} from "./resources/share-links.js";
 export type { ResumeRunParams, ServeToolsParams } from "./resources/runs.js";

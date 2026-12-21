@@ -271,6 +271,8 @@ export const runEventTypeSchema = z.enum([
   "run.memory.update.completed",
   "run.reasoning.started",
   "run.reasoning.completed",
+  // One batch of A2UI messages: a component tree, or a change to one.
+  "run.ui.message",
   "run.subagent.spawned",
   "run.subagent.completed",
   "run.subagent.failed",
