@@ -47,7 +47,16 @@ await nixet.agents.create({
 
 await nixet.agents.retrieve(agentId): Promise<Agent>
 await nixet.agents.list({ limit?, offset? }): Promise<Page<Agent>>
+await nixet.agents.update(agentId, { name?, description? }): Promise<Agent>  // "" removes the description
+await nixet.agents.del(agentId): Promise<Agent>
 ```
+
+`update` changes only the name and description; instructions, model and tools
+change by publishing a version. Runs, conversations and share links name the
+agent by id, so a rename breaks none of them, but a project that finds its agent
+by name (`build.js`) must use the new name. `del` hides the agent for good: it
+leaves every list, cannot run or be published, and its share links stop working.
+Its runs, conversations, usage and versions are kept, and its name is free again.
 
 `Agent` — `id`, `name`, `description`, `current_version`, `created_at`,
 `updated_at`.

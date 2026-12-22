@@ -149,7 +149,7 @@ export {
   RateLimitError,
   ServerError,
 } from "./errors.js";
-export type { CreateAgentParams, CreatedAgent } from "./resources/agents.js";
+export type { CreateAgentParams, CreatedAgent, UpdateAgentParams } from "./resources/agents.js";
 export type { CreateRunParams, ListEventsParams } from "./resources/runs.js";
 export type { CreateVersionParams } from "./resources/versions.js";
 export type {

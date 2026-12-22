@@ -5,6 +5,22 @@ All notable changes to `@nixet/sdk` are recorded here. The format follows
 [Semantic Versioning](https://semver.org/). Until 1.0.0, a minor version may
 contain breaking changes; they are always listed under **Changed**.
 
+## [0.5.0] — 2026-12-23
+
+### Added
+
+- `agents.update(agentId, { name?, description? })` renames an agent or changes
+  its description. Its configuration still changes only by publishing a version,
+  and runs, conversations and share links keep working because they name the
+  agent by id.
+- `agents.del(agentId)` deletes an agent: it leaves every list, cannot run or be
+  published, and its share links stop working. Its runs, conversations, usage
+  and versions are kept, and its name can be used again.
+
+### Changed
+
+- Depends on `@nixet/contracts` 0.5.0.
+
 ## [0.4.0] — 2026-12-22
 
 ### Added

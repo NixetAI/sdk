@@ -55,6 +55,13 @@ export interface CreateAgentParams {
   share?: boolean | ShareOptions;
 }
 
+export interface UpdateAgentParams {
+  /** The new name. Runs, conversations and share links name the agent by id, so they keep working. */
+  name?: string;
+  /** The new summary. An empty string removes it. */
+  description?: string;
+}
+
 export interface CreatedAgent extends Agent {
   /** Present when `instructions` were supplied. */
   version?: AgentVersion;
@@ -156,6 +163,43 @@ export class Agents {
       method: "GET",
       path: "/agents",
       query: { $limit: params.limit, $offset: params.offset },
+      signal: options.signal,
+    });
+  }
+
+  /**
+   * Rename the agent, or change its description. Its instructions, model and
+   * tools change only by publishing a version (`agents.versions.create`).
+   *
+   * ```ts
+   * await nixet.agents.update(agent.id, { name: "billing-desk" });
+   * ```
+   */
+  async update(
+    agentId: string,
+    params: UpdateAgentParams,
+    options: { signal?: AbortSignal } = {},
+  ): Promise<Agent> {
+    return this.transport.request<Agent>({
+      method: "PATCH",
+      path: `/agents/${encodeURIComponent(agentId)}`,
+      body: {
+        ...(params.name === undefined ? {} : { name: params.name }),
+        ...(params.description === undefined ? {} : { description: params.description }),
+      },
+      signal: options.signal,
+    });
+  }
+
+  /**
+   * Delete the agent. It leaves every list, cannot run or be published again,
+   * and its share links stop working. Its runs, conversations, usage and
+   * versions are kept. There is no undo.
+   */
+  async del(agentId: string, options: { signal?: AbortSignal } = {}): Promise<Agent> {
+    return this.transport.request<Agent>({
+      method: "DELETE",
+      path: `/agents/${encodeURIComponent(agentId)}`,
       signal: options.signal,
     });
   }

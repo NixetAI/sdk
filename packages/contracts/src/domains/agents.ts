@@ -42,6 +42,27 @@ export const createAgentSchema = z
 export type CreateAgentRequest = z.infer<typeof createAgentSchema>;
 
 /**
+ * Renaming or redescribing an agent. Its configuration is not here: that changes
+ * only by publishing a version. Runs, conversations and share links keep working,
+ * because they name the agent by id.
+ */
+export const updateAgentSchema = z
+  .object({
+    name: z.string().trim().min(1).max(MAX_AGENT_NAME).optional().describe("New name."),
+    description: z
+      .string()
+      .trim()
+      .max(500)
+      .optional()
+      .describe("New summary. An empty string removes it."),
+  })
+  .strict()
+  .refine((body) => body.name !== undefined || body.description !== undefined, {
+    message: "Nothing to update.",
+  });
+export type UpdateAgentRequest = z.infer<typeof updateAgentSchema>;
+
+/**
  * Model selection.
  *
  * `nix` is the managed default and needs no customer credential. The other

@@ -4,6 +4,13 @@ All notable changes to `@nixet/contracts` are recorded here, following
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] — 2026-12-23
+
+### Added
+
+- Agents: `updateAgentSchema` (`UpdateAgentRequest`), the body for renaming an
+  agent or changing its description.
+
 ## [0.4.0] — 2026-12-22
 
 ### Added
