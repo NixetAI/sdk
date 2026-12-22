@@ -65,12 +65,23 @@ compaction does not leave holes in the history.
 
 ## Compaction
 
-A long thread outgrows the model's context, so Nixet summarises older turns and
-sends the summary in their place. It happens automatically, before the turn that
-would have exceeded the budget.
+A long thread outgrows the model's context and costs more on every message, so
+Nixet folds older turns into a summary and sends the summary in their place. It
+happens automatically, once the thread passes about 20,000 tokens; the latest
+turns, about 6,000 tokens and never fewer than four, stay word for word.
 
-The originals stay in the transcript, dimmed rather than deleted. A reader sees
-what was actually said; the model sees the summary.
+- The agent's own model writes the summary, in fixed sections: goal, rules the
+  user set (word for word), facts (exact), decisions, done so far, open items.
+- Each later compaction merges new turns into the existing summary instead of
+  starting over.
+- It runs inside the message's run: the trace shows a "run.history.compacted"
+  step, and its cost is part of the run's `cost_usd`.
+- If the model cannot write it, the turns' first lines are kept instead, and the
+  message still goes through.
+
+`conversation.summary` is what the agent now reads; `conversation.compactions`
+counts how often it was updated. The originals stay in the transcript, marked
+`superseded`. A reader sees what was actually said; the model sees the summary.
 
 ## Memory
 

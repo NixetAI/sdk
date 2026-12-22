@@ -275,6 +275,9 @@ export const agentVersionSchema = z.object({
   ui: agentUiSchema
     .nullable()
     .describe("Components the agent may answer with, drawn by the chat page or your own A2UI renderer. Null for text only."),
+  lens: z
+    .boolean()
+    .describe("Nixet Lens: tool results reach the model in a shorter form that costs less."),
   client_tools: z
     .array(clientToolSchema.extend({ id: z.string() }))
     .describe("Tools your own code runs, each with an id. The run pauses when the model calls one."),
@@ -379,6 +382,14 @@ export const createAgentVersionSchema = z
         "Let the agent answer with components (cards, lists, forms, buttons) as well as text, " +
           "following A2UI v1.0. Each run then streams `run.ui.message` events beside its text. " +
           "Adds about 5,800 prompt tokens to every run, so leave it off for text-only agents.",
+      ),
+    lens: z
+      .boolean()
+      .optional()
+      .describe(
+        "Nixet Lens. Each JSON tool or MCP result reaches the model in a shorter form, with " +
+          "no extra model call, so tool results cost less. The raw result stays in the trace, " +
+          "and the model can read any part of it in full with the `lens_expand` tool.",
       ),
     client_tools: z
       .array(clientToolSchema)

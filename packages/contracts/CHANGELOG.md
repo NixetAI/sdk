@@ -4,6 +4,14 @@ All notable changes to `@nixet/contracts` are recorded here, following
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] — 2026-12-22
+
+### Added
+
+- Agent versions: `lens`, for Nixet Lens (tool results in fewer tokens).
+- Conversations: `summary` and `compactions`.
+- Runs: the `run.history.compacted` event.
+
 ## [0.3.0] — 2026-12-22
 
 ### Added

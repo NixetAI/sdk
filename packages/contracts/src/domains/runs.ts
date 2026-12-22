@@ -289,6 +289,8 @@ export const runEventTypeSchema = z.enum([
   "run.skill.loaded",
   /** Emitted by Nixet: a team handed the message to one of its members. */
   "run.routed",
+  /** Emitted by Nixet: older turns of the conversation were folded into its summary. */
+  "run.history.compacted",
 ]);
 export type RunEventType = z.infer<typeof runEventTypeSchema>;
 

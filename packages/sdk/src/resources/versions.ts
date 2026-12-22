@@ -118,6 +118,12 @@ export interface CreateVersionParams {
    * prompt tokens to every run.
    */
   ui?: boolean | { catalog: "basic" };
+  /**
+   * Nixet Lens: tool and MCP results reach the model in about half the tokens,
+   * with no extra model call. The raw result stays in the trace, and the agent
+   * can read any part of it in full with the `lens_expand` tool.
+   */
+  lens?: boolean;
   /** Make this the version new runs use. Defaults to true. */
   publish?: boolean;
 }
@@ -186,6 +192,7 @@ export class Versions {
           : {}),
         ...(params.outputSchema ? { output_schema: params.outputSchema } : {}),
         ...(params.ui ? { ui: params.ui === true ? { catalog: "basic" } : params.ui } : {}),
+        ...(params.lens ? { lens: true } : {}),
         ...(params.publish === undefined ? {} : { publish: params.publish }),
       },
       signal: options.signal,

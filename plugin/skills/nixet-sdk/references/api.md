@@ -76,6 +76,7 @@ await nixet.agents.versions.create(agentId, {
   maxDurationSeconds?: number,     // run time limit; default 300, capped by the deployment (3600)
   outputSchema?: Record<string, unknown>, // JSON Schema the final answer must match
   ui?: boolean,                    // answer with components and charts too (A2UI v1.0)
+  lens?: boolean,                  // tool results in about half the tokens (Nixet Lens)
   publish?: boolean,               // default true
 }): Promise<AgentVersion>
 
@@ -86,7 +87,7 @@ await nixet.agents.versions.list(agentId, { limit?, offset? }): Promise<Page<Age
 `AgentVersion` — `id`, `agent_id`, `version`, `instructions`, `model`, `tools`,
 `skills`, `redaction`, `mcp_servers`, `tool_policies`, `knowledge_collections`,
 `variables`, `guardrails`, `team`, `max_duration_seconds`, `output_schema`,
-`digest`, `created_at`.
+`ui`, `lens`, `digest`, `created_at`.
 
 A **team** version holds only `instructions` (how to choose) and `model`; tools,
 skills, servers, knowledge and `outputSchema` are refused on it. A member cannot
@@ -95,6 +96,11 @@ itself be a team.
 With **`outputSchema`**, the run's `output` is JSON text that matched the
 schema. An answer that cannot be made to match fails the run rather than
 returning something unchecked.
+
+With **`lens: true`**, tool and MCP results reach the model in about half the
+tokens, with no extra model call. The raw result stays in the trace, and the
+agent gets a `lens_expand` tool to read any part of a result in full. Turn it
+on for agents whose tools return JSON lists (issues, orders, charges, rows).
 
 ## runs
 
@@ -226,7 +232,8 @@ redacts: the agent would only ever see placeholders, so it would retain a fact
 about `[GIVEN_NAME_1]`. That combination fails with a `400`.
 
 A compacted turn stays in the transcript marked `superseded`, so history does
-not get holes.
+not get holes. `conversation.summary` holds what the agent reads in their place,
+and `conversation.compactions` how often it was updated.
 
 ## users
 

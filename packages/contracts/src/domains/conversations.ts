@@ -42,6 +42,17 @@ export const conversationSchema = z.object({
   memory: memoryPolicySchema,
   message_count: z.number().int().nonnegative(),
   last_run_id: z.string().nullable(),
+  summary: z
+    .string()
+    .nullable()
+    .describe(
+      "What the agent now reads in place of the older turns, once the thread grew long. Null until then.",
+    ),
+  compactions: z
+    .number()
+    .int()
+    .nonnegative()
+    .describe("How many times older turns were folded into the summary."),
   created_at: z.string(),
   updated_at: z.string(),
 });

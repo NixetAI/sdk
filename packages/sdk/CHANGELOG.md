@@ -5,6 +5,35 @@ All notable changes to `@nixet/sdk` are recorded here. The format follows
 [Semantic Versioning](https://semver.org/). Until 1.0.0, a minor version may
 contain breaking changes; they are always listed under **Changed**.
 
+## [0.4.0] — 2026-12-22
+
+### Added
+
+- **Nixet Lens.** `lens: true` on a version sends every tool and MCP result to
+  the model in a shorter form, with no extra model call. Across twelve
+  results shaped like common APIs (GitHub, Stripe, Jira, Shopify, HubSpot and
+  others), tool results took about half the tokens (median 55%), and answers
+  from them were at least as accurate as from the raw JSON (30 questions, on
+  two OpenAI models). The raw result stays in the
+  trace, and the agent can read any part of it in full with `lens_expand`. The
+  trace shows what each batch saved, and the console overview the total.
+- **Conversations that stay sharp when they get long.** Past about 20,000
+  tokens, older turns are folded into a summary the agent's own model writes:
+  the goal, the rules the user set (word for word), facts, decisions, what was
+  done and what is open. Each later compaction merges into it instead of
+  starting over, and the latest turns stay word for word. `Conversation`
+  gains `summary` and `compactions`; the run that compacts shows a
+  `run.history.compacted` step with its cost.
+
+### Fixed
+
+- A conversation that grew long enough to compact failed to send, and the
+  turns it was folding stopped reaching the agent. They are restored.
+
+### Changed
+
+- Depends on `@nixet/contracts` 0.4.0.
+
 ## [0.3.0] — 2026-12-22
 
 ### Added

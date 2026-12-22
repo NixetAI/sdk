@@ -40,7 +40,8 @@ export type RunEventType =
   | "run.context.compressed"
   /** A skill was loaded into the agent, before the first model call. */
   | "run.skill.loaded"
-  | "run.routed";
+  | "run.routed"
+  | "run.history.compacted";
 
 /**
  * What an event describes.
@@ -138,6 +139,8 @@ export interface AgentVersion {
   output_schema: Record<string, unknown> | null;
   /** Components the agent may answer with (A2UI); null for text only. */
   ui: { catalog: "basic" } | null;
+  /** Whether tool results reach the model through Nixet Lens. */
+  lens: boolean;
   /** Content hash of the frozen configuration; recorded on every run. */
   digest: string;
   created_at: string;
@@ -598,6 +601,10 @@ export interface Conversation {
   memory: MemoryPolicy;
   message_count: number;
   last_run_id: string | null;
+  /** What the agent reads in place of the older turns, once the thread grew long. */
+  summary: string | null;
+  /** How many times older turns were folded into the summary. */
+  compactions: number;
   created_at: string;
   updated_at: string;
 }

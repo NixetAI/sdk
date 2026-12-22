@@ -45,6 +45,8 @@ export interface CreateAgentParams {
   outputSchema?: Record<string, unknown>;
   /** Answer with components as well as text (A2UI): `true` for the basic catalog. */
   ui?: CreateVersionParams["ui"];
+  /** Nixet Lens: tool results reach the model in about half the tokens. */
+  lens?: boolean;
   /**
    * Also make a public chat page for the new version, at `share_link.url`.
    * Anyone with the URL can chat with the agent, billed to your workspace.
@@ -120,6 +122,7 @@ export class Agents {
         maxDurationSeconds: params.maxDurationSeconds,
         outputSchema: params.outputSchema,
         ui: params.ui,
+        lens: params.lens,
       },
       options,
     );

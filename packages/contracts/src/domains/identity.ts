@@ -11,6 +11,8 @@ export type Role = z.infer<typeof roleSchema>;
 
 export const membershipSchema = z.object({
   organization_id: z.string(),
+  /** The workspace's name, for display. Absent from older servers. */
+  organization_name: z.string().nullable().optional(),
   project_id: z.string(),
   role: roleSchema,
 });
