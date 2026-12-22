@@ -32,4 +32,4 @@ if (fresh) {
 } else {
   console.log(`${root} already has agent.json; added only the files it was missing.`);
 }
-console.log("Next: npm install, then edit agent.json, instructions.md and knowledge/.");
+console.log("Next: npm install, then edit agent.json, instructions.md and knowledge/, and add tools/ if it needs any.");

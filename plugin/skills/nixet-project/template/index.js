@@ -12,7 +12,8 @@ const agent = new Agent({
 
 await agent.uploadKnowledge("knowledge"); // 1. knowledge
 await agent.uploadSkills("skills"); //       2. skills
-await agent.deploy(); //                     3. create or update the agent
+await agent.loadTools("tools"); //           3. tools, which run on this machine
+await agent.deploy(); //                     4. create or update the agent
 
 const question = process.argv.slice(2).join(" ");
 if (question) {

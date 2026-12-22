@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { Nixet } from "@nixet/sdk";
 
 process.loadEnvFile(); // NIXET_API_KEY from .env
@@ -13,6 +15,10 @@ const readFolder = (dir) =>
         .map((file) => ({ name: file.slice(0, -3), text: readFileSync(`${dir}/${file}`, "utf8").trim() }))
     : [];
 
+/** JSON with every object's keys in order, so two copies of a schema compare equal. */
+const canonical = (value) =>
+  JSON.stringify(value, (_, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v));
+
 export class Agent {
   constructor({ name, description, model, instructions }) {
     this.name = name;
@@ -21,6 +27,7 @@ export class Agent {
     this.instructions = instructions.trim();
     this.collection = `${name}-kb`;
     this.skills = [];
+    this.tools = [];
     this.changed = false;
   }
 
@@ -84,6 +91,17 @@ export class Agent {
     }
   }
 
+  // Tools: one .js file per tool, each `export default tool({ ... })`. Their code runs on this machine.
+
+  async loadTools(dir) {
+    if (!existsSync(dir)) return;
+    for (const file of readdirSync(dir).filter((name) => name.endsWith(".js")).sort()) {
+      const loaded = (await import(pathToFileURL(resolve(dir, file)).href)).default;
+      if (typeof loaded?.run !== "function") throw new Error(`${dir}/${file} must \`export default tool({ ... })\``);
+      this.tools.push(loaded);
+    }
+  }
+
   // Agent
 
   /** Creates the agent, or publishes a new version when something changed. */
@@ -93,6 +111,7 @@ export class Agent {
       model: this.model,
       knowledgeCollections: [this.collection],
       skills: this.skills,
+      tools: this.tools,
     };
     const agent = (await nixet.agents.list({ limit: 100 })).data.find((a) => a.name === this.name);
     if (!agent) {
@@ -103,7 +122,9 @@ export class Agent {
     this.id = agent.id;
     const live = await nixet.agents.versions.retrieve(agent.id, agent.current_version);
     const modelChanged = ["provider", "model", "tier"].some((key) => live.model[key] !== this.model[key]);
-    if (this.changed || modelChanged || live.instructions !== this.instructions) {
+    const described = (tools) => canonical(tools.map((t) => [t.name, t.description, t.input_schema ?? t.input]).sort());
+    const toolsChanged = described(live.client_tools ?? []) !== described(this.tools);
+    if (this.changed || modelChanged || toolsChanged || live.instructions !== this.instructions) {
       await nixet.agents.versions.create(agent.id, version);
       console.log(`Updated agent: ${this.name}`);
     }
@@ -111,6 +132,6 @@ export class Agent {
 
   async ask(question) {
     this.conversation ??= await nixet.conversations.create({ agentId: this.id });
-    return (await nixet.conversations.send(this.conversation.id, { input: question })).message.content;
+    return (await nixet.conversations.send(this.conversation.id, { input: question, tools: this.tools })).message.content;
   }
 }
