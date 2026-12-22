@@ -49,8 +49,9 @@ If running it needs the user's approval, ask. Do not retype the template.
 
 Then write three things:
 
-- **`build/agent.json`**: `name` (how the agent is found again; renaming creates
-  a new agent), a one-line `description`, and the `model`.
+- **`build/agent.json`**: `name`, a one-line `description`, and the `model`.
+  The build finds the agent by the id it saved in `.env`, so changing `name`
+  or `description` and building again renames the same agent.
 - **`build/instructions.md`**: the job, what to refuse, when to hand off, and to
   answer only from the knowledge.
 - **`build/knowledge/`**: the facts, one short file per topic. Replace the
@@ -60,8 +61,9 @@ Add `build/skills/<name>.md` only for expertise several agents share; the file
 name is the skill name (lowercase, hyphens). Do not add scripts, tests, config
 files or wrappers: `build.js`, `run.js` and `tools/` are the whole program.
 
-The build owns the knowledge collection (`<name>-kb`): a source that is not a
-file in `build/knowledge/` is removed. If runs should add knowledge too, give
+The build owns the knowledge collection (`<project>-kb`, after the `name` in
+`package.json`, so renaming the agent keeps it): a source that is not a file in
+`build/knowledge/` is removed. If runs should add knowledge too, give
 them a collection of their own.
 
 ## Tools
@@ -128,6 +130,15 @@ npm start                    # type questions; Ctrl+C to stop
 Each build publishes a new agent version; runs never change the agent. To run
 the same agent on another machine, copy the `NIXET_AGENT_ID` line from `.env`
 instead of building there.
+
+To delete the agent, confirm with the user first (there is no undo), then:
+
+```bash
+node --input-type=module -e 'process.loadEnvFile(); const { Nixet } = await import("@nixet/sdk"); await new Nixet().agents.del(process.env.NIXET_AGENT_ID)'
+```
+
+and remove the `NIXET_AGENT_ID` line from `.env`. Its runs and conversations are
+kept; the next `npm run build` would create a new agent.
 
 Check the agent by asking the questions that prove its job and reading the
 answers. Report what you asked and what came back.

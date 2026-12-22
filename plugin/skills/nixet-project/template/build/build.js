@@ -18,8 +18,9 @@ const folder = (dir) =>
     : [];
 const { name, description, model } = JSON.parse(read("agent.json"));
 
-// 1. knowledge: adds new and changed files, and removes the old copies
-const collection = `${name}-kb`;
+// 1. knowledge: adds new and changed files, and removes the old copies. The collection is named
+//    after the project (package.json), which stays the same when the agent is renamed.
+const collection = `${JSON.parse(readFileSync("package.json", "utf8")).name}-kb`;
 const kb =
   (await nixet.knowledge.collections.list({ name: collection })).data[0] ??
   (await nixet.knowledge.collections.create({ name: collection, chunkStrategy: "markdown" }));
@@ -56,7 +57,8 @@ for (const { name: skillName, text } of skills) {
   console.log(`Saved skill: ${skillName}`);
 }
 
-// 3. the agent: created the first time, a new version after that
+// 3. the agent: created the first time, a new version after that. It is found by the id the
+//    first build saved, so changing the name in agent.json renames it rather than making another.
 const version = {
   instructions: read("instructions.md"),
   model,
@@ -64,9 +66,19 @@ const version = {
   tools,
   knowledgeCollections: [collection],
 };
-let agent = (await nixet.agents.list({ limit: 100 })).data.find((a) => a.name === name);
-if (agent) await nixet.agents.versions.create(agent.id, version);
-else agent = await nixet.agents.create({ name, description, ...version });
+const saved = process.env.NIXET_AGENT_ID;
+let agent =
+  (saved && (await nixet.agents.retrieve(saved).catch(() => null))) ||
+  (await nixet.agents.list({ limit: 100 })).data.find((a) => a.name === name);
+if (agent) {
+  if (agent.name !== name || (agent.description ?? "") !== (description ?? "")) {
+    await nixet.agents.update(agent.id, { name, description: description ?? "" });
+    console.log(`Renamed: ${agent.name} → ${name}`);
+  }
+  await nixet.agents.versions.create(agent.id, version);
+} else {
+  agent = await nixet.agents.create({ name, description, ...version });
+}
 
 // 4. its id, for run.js
 const env = readFileSync(".env", "utf8").replace(/\n*^NIXET_AGENT_ID=.*$/m, "").trimEnd();

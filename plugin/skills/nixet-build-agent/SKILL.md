@@ -104,6 +104,31 @@ await nixet.agents.versions.create(agent.id, {
 Numbered in order, and the published version becomes the default for new runs.
 Pass `publish: false` to stage a change without sending traffic to it.
 
+The name and description are not part of a version, so they change in place:
+
+```ts
+await nixet.agents.update(agent.id, { name: "billing-desk", description: "Answers billing questions." });
+```
+
+Runs, conversations, tasks and share links refer to the agent by id, so a rename
+breaks none of them. A team version that names it as a member keeps working too,
+because a team pins its members at publish; publishing the team again needs the
+new name. Code that looks the agent up by name must use the new one.
+
+## Deleting an agent
+
+```ts
+await nixet.agents.del(agent.id);
+```
+
+It leaves every list and cannot run, be published or be renamed again; its
+share links stop working, and a team cannot take it as a member (a team that
+already has it fails when it picks it, until the team is published without it).
+Its runs,
+conversations, usage and versions are kept and still name it, and the name can
+be used for a new agent. There is no undo, so confirm with the user before
+deleting, and say which agent by name and id.
+
 ## Checks worth making
 
 - An unknown tool name is rejected when the version publishes, not mid-run. If
