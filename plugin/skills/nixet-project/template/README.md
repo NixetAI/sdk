@@ -2,31 +2,33 @@
 
 ```bash
 npm install
-cp .env.example .env              # add your NIXET_API_KEY
-npm start "Is it free?"
+cp .env.example .env      # add your NIXET_API_KEY
+npm run build             # once: puts the agent on Nixet and saves its id in .env
+npm start "Is it free?"   # as often as you like
 ```
 
-| File | What it is |
-| --- | --- |
-| `agent.json` | Name and model |
-| `instructions.md` | How the agent behaves |
-| `knowledge/` | What it answers from, one topic per file |
-| `skills/` | Optional. One `.md` file per skill, named after the file |
-| `tools/` | Optional. One `.js` file per tool; its code runs on your machine |
-| `agent.js` | `class Agent`: knowledge, skills, tools, deploy, ask |
-| `index.js` | Runs the steps: knowledge, skills, tools, deploy, then asks |
+Build again only after changing `build/` or `tools/`. To run on another machine, copy the
+`NIXET_AGENT_ID` line from `.env` instead of building.
 
-A tool is one file in `tools/`:
+| Path | What it is |
+| --- | --- |
+| `build/agent.json` | Name, description and model |
+| `build/instructions.md` | How the agent behaves |
+| `build/knowledge/` | What it answers from, one topic per file |
+| `build/skills/` | Optional. One `.md` file per skill, named after the file |
+| `build/build.js` | `npm run build`: creates the agent, or publishes a new version of it |
+| `tools/index.js` | Optional. The tools the agent can call; their code runs where `npm start` runs |
+| `run.js` | `npm start`: asks the agent |
+
+A tool, in `tools/index.js`:
 
 ```js
-import { tool } from "@nixet/sdk";
-
-export default tool({
+tool({
   name: "order_status",
   description: "Look up an order by its number. Returns its status and delivery date.",
   input: { type: "object", properties: { order: { type: "string" } }, required: ["order"] },
-  run: async ({ order }) => (await fetch(`https://shop.example/api/orders/${order}`)).json(),
-});
+  run: async ({ order }) => (await fetch(`${process.env.SHOP_URL}/orders/${order}`)).json(),
+}),
 ```
 
 When the agent calls it, the run pauses, `run` executes here and its result goes back to the agent.

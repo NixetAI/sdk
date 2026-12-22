@@ -18,18 +18,18 @@ if (!target) {
 
 const root = resolve(target);
 const template = join(dirname(fileURLToPath(import.meta.url)), "template");
-const fresh = !existsSync(join(root, "agent.json"));
+const fresh = !existsSync(join(root, "build", "agent.json"));
 
 cpSync(template, root, { recursive: true, force: false, errorOnExist: false });
 
 if (fresh) {
   const name = basename(root).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "agent";
-  for (const file of ["agent.json", "package.json"]) {
+  for (const file of ["build/agent.json", "package.json"]) {
     const path = join(root, file);
     writeFileSync(path, readFileSync(path, "utf8").replace('"name": "my-agent"', `"name": "${name}"`));
   }
   console.log(`Created the agent project "${name}" in ${root}`);
 } else {
-  console.log(`${root} already has agent.json; added only the files it was missing.`);
+  console.log(`${root} already has build/agent.json; added only the files it was missing.`);
 }
-console.log("Next: npm install, then edit agent.json, instructions.md and knowledge/, and add tools/ if it needs any.");
+console.log("Next: npm install, edit build/ (and tools/ if it needs any), then npm run build once and npm start.");

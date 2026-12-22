@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node index.js"
+    "build": "node build/build.js",
+    "start": "node run.js"
   },
   "dependencies": {
     "@nixet/sdk": "^0.4.0"

@@ -33,7 +33,7 @@ export NIXET_API_KEY="nxt_…"
 
 | Skill | Use |
 | --- | --- |
-| `nixet-project` | Start an agent as a tiny project around an `Agent` class (instructions, knowledge, skills) that runs with `npm start` |
+| `nixet-project` | Start an agent as a tiny project: built once with `npm run build` (instructions, knowledge, skills, tools), then run with `npm start` |
 | `nixet-sdk` | The SDK surface, so calls are looked up rather than guessed |
 | `nixet-build-agent` | Design an agent and publish its first version |
 | `nixet-run-agent` | Run one, with or without streaming |
